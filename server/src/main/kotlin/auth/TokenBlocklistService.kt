@@ -1,5 +1,10 @@
 package ch.nokillswit.auth
 
+import ch.nokillswit.auth.sso.SsoStore
+import ch.nokillswit.users.Feature
+import ch.nokillswit.users.UserRole
+import ch.nokillswit.users.UserService
+
 import io.ktor.util.AttributeKey
 import java.util.concurrent.ConcurrentHashMap
 import org.jetbrains.exposed.v1.core.*
@@ -59,5 +64,28 @@ class TokenBlocklistService(
             cache.entries.removeIf { it.value.staleAt <= now }
         }
         return revoked
+    }
+
+    suspend fun isSsoSessionLive(
+        jti: String, userId: UInt, sessionId: String, ssoVersion: Long, providerHash: String,
+    ): Boolean = suspendTransaction(database) {
+        val revoked = RevokedTokens.select(RevokedTokens.jti).where { RevokedTokens.jti eq jti }
+        val mfaDisabled = UserService.UserDisabledFeatures.select(UserService.UserDisabledFeatures.userId).where {
+            (UserService.UserDisabledFeatures.userId eq userId) and
+                (UserService.UserDisabledFeatures.feature eq Feature.MFA.name)
+        }
+        val session = SsoStore.Sessions.select(SsoStore.Sessions.id).where {
+            (SsoStore.Sessions.id eq sessionId) and (SsoStore.Sessions.userId eq userId) and
+                (SsoStore.Sessions.ssoVersion eq ssoVersion) and
+                (SsoStore.Sessions.providerHash eq providerHash) and
+                (SsoStore.Sessions.expiresAt greater clock())
+        }
+        UserService.Users.select(UserService.Users.id).where {
+            (UserService.Users.id eq userId) and (UserService.Users.ssoVersion eq ssoVersion) and
+                UserService.Users.ssoIssuer.isNotNull() and UserService.Users.ssoSubject.isNotNull() and
+                (UserService.Users.role eq UserRole.USER.name) and
+                (UserService.Users.markedAsDeleted eq false) and
+                NotExists(revoked) and Exists(mfaDisabled) and Exists(session)
+        }.count() == 1L
     }
 }

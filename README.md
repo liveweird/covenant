@@ -44,8 +44,9 @@ export for the commit back.
   rewritten to raw); a dry run predicts the outcome; two versions compared line by line; any
   version downloadable as its file; a contract exportable with all its versions as JSON.
 - **Registries** — domains, systems and flat teams with rosters, administrator-curated.
-- accounts — JWT sign-in with a sliding refresh pair and a revocation blocklist, opt-in **email
-  MFA**, self-service password reset, per-account lockout and per-IP rate limits,
+- accounts — JWT sign-in with a sliding refresh pair and a revocation blocklist, optional
+  **Okta/OIDC single sign-on**, opt-in **email MFA**, self-service password reset,
+  per-account lockout and per-IP rate limits,
 - administration — user management with a one-time generated-password reveal, per-user feature
   flags,
 - a bilingual (English/Polish) UI with light/dark themes and a ⌘K / Ctrl K command palette (pages,
@@ -96,6 +97,33 @@ Ports are chosen to coexist with [Lettuce](https://github.com/liveweird/lettuce)
 5173 / 8025) and [Toadie](https://github.com/liveweird/toadie) (8081 / 5433 / 5174 / 8026) on the
 same machine: the app is on **8082**, Postgres is host-mapped to **5434**, the Vite dev server uses
 **5175**, Mailpit **8027**. All host ports bind to 127.0.0.1. The checker has no host port at all.
+
+## Sign in with Okta
+
+Covenant supports optional single sign-on through Okta or another compatible OpenID Connect
+provider. The login page offers **Sign in with Okta** when enabled. Password sign-in remains available.
+
+1. In Okta, create a dedicated **OIDC Web Application** for Covenant. Enable Authorization Code
+   with PKCE and assign the users or groups who may sign in.
+2. Register `https://<covenant-host>/api/v1/login/sso/callback` for sign-in and
+   `https://<covenant-host>/login` for sign-out. Use your actual public origin and the exact callback path.
+3. Configure `SSO_ENABLED=true`, the provider's exact `SSO_ISSUER`, `SSO_CLIENT_ID`,
+   `SSO_CLIENT_SECRET`, and `SSO_REDIRECT_URI`. Keep the client secret in deployment secrets.
+   The issuer is the authorization server URL whose discovery document Okta publishes.
+4. For an existing regular user, verify that the email belongs to them and approve it on the
+   user's edit page. The first sign-in links the verified email; later sign-ins use the provider's
+   issuer and subject. The user's Covenant roles, ownership and team memberships stay local.
+
+Covenant administrators and users with Covenant email MFA use their password. Set the MFA policy
+for Okta users in Okta. Automatic account creation is off by default. When explicitly enabled,
+eligible Okta users without an existing account start as passwordless regular users with catalog
+read access. Restrict provider assignment and configure `SSO_ALLOWED_EMAIL_DOMAINS` for that rollout.
+Only a Covenant administrator can set the initial local password for a passwordless account.
+
+An administrator can unlink another user's identity. This ends that user's SSO sessions; a future
+sign-in can link again if the email remains approved. Remove the user's provider assignment or revoke
+their local access if they should lose access. See the [runbook](.claude/skills/run-stack/SKILL.md#okta-single-sign-on)
+and [browser test setup](e2e/README.md#optional-okta-sign-in-journeys).
 
 ## Sample contracts
 
@@ -166,6 +194,17 @@ automated updates, and runtime verification.
 | `LOGIN_LOCKOUT_MAX_TRACKED` | `10000` | Maximum in-memory login identities; new identities receive 429 at capacity while active counters and locks remain. |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP login bucket; blank follows the mode (10 prod / 1000 dev). |
 | `REFRESH_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP refresh bucket (blank = 30). |
+| `SSO_ENABLED` | `false` | Enables the OpenID Connect login flow. |
+| `SSO_LABEL` | `Okta` | Provider name displayed on the sign-in button. |
+| `SSO_ISSUER` | *(blank)* | Exact issuer URL from the provider's discovery document. |
+| `SSO_CLIENT_ID` | *(blank)* | Covenant's OIDC web application client ID. |
+| `SSO_CLIENT_SECRET` | *(blank)* | OIDC client secret, supplied through deployment secrets. |
+| `SSO_REDIRECT_URI` | *(blank)* | Registered callback. A usable `MAIL_APP_URL` supplies the default origin. |
+| `SSO_POST_LOGOUT_REDIRECT_URI` | *(blank)* | Registered sign-out return URL, defaulting to `/login` at the callback origin. |
+| `SSO_SCOPES` | `openid email profile` | Space-separated OIDC scopes. The provider must supply a verified email. |
+| `SSO_ALLOWED_EMAIL_DOMAINS` | *(blank)* | Comma-separated domains eligible for SSO. |
+| `SSO_AUTO_PROVISION` | `false` | Allows eligible provider identities to create regular accounts on first sign-in. |
+| `SSO_SESSION_CAPACITY` | `100000` | Maximum persisted SSO sessions. Excess new sessions receive HTTP 503. |
 | `PASSWORD_RESET_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP reset bucket; blank follows the mode (5 prod / 100 dev). |
 | `TRY_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP bucket shared by the four try-it POSTs (blank = 60). |
 | `PASSWORD_RESET_MIN_INTERVAL_SECONDS` | `60` | One reset request per submitted email per interval (1 second–30 days). |

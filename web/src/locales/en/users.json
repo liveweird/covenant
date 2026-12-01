@@ -10,6 +10,17 @@
   "resetPassword": "Reset password",
   "resetPasswordAria": "Reset password for {{name}}",
   "youBadge": "You",
+  "ssoBadge": "SSO",
+  "ssoEmailApproval": "Allow single sign-on to link by email",
+  "ssoEmailApprovalHint": "Approve only after confirming this address belongs to the account owner. The provider must also verify the matching address.",
+  "unlinkSso": "Unlink SSO identity",
+  "unlinkSsoAria": "Unlink SSO identity for {{name}}",
+  "unlinkTitle": "Unlink SSO identity?",
+  "unlinkBody": "Unlink the external sign-in identity from {{name}} and end their SSO sessions?",
+  "unlinkBodyNoPassword": "This account has no password. Nobody can sign in until the person signs in through SSO again or an administrator sets a password.",
+  "unlinkConfirm": "Unlink",
+  "unlinkGone": "This SSO identity is no longer linked. Refreshing the users list.",
+  "unlinkNeedsPassword": "Set a password before unlinking this account.",
   "loadFailed": "Failed to load users",
   "userNotFound": "User not found.",
   "userGone": "User no longer exists.",
@@ -19,6 +30,8 @@
   "deleteUndone": "They will no longer be able to sign in; their catalog files remain.",
   "deleteFailed": "Failed to delete user",
   "lastAdminError": "The last administrator cannot be removed.",
+  "passwordRequiredForAdmin": "Set a password before granting the administrator role.",
+  "passwordRequiredForMfa": "Set a password before enabling email MFA.",
   "resetTitle": "Reset password?",
   "resetBody": "Generate a new password for \"{{name}}\"? Their current password stops working immediately.",
   "resetConfirm": "Reset",
@@ -56,7 +69,8 @@
     "updated": "User updated",
     "deleted": "User deleted",
     "passwordChanged": "Password changed",
-    "featuresSaved": "Feature flags saved"
+    "featuresSaved": "Feature flags saved",
+    "ssoUnlinked": "SSO identity unlinked"
   },
   "featuresAction": "Features",
   "featuresAria": "Feature flags for {{name}}",
@@ -85,6 +99,7 @@
     "bulkNoChange": "Every matching user is already in that state",
     "bulkFailed_one": "The update failed for {{count}} user",
     "bulkFailed_other": "The update failed for {{count}} users",
-    "retryFailed": "Retry the failed users"
+    "retryFailed": "Retry the failed users",
+    "passwordlessMfaHint": "Email MFA stays disabled for passwordless accounts. Set a password first; bulk enable skips these accounts."
   }
 }

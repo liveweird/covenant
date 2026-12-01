@@ -9,6 +9,7 @@ import io.ktor.server.plugins.BadRequestException
 import ch.nokillswit.infra.crypto.EncryptedAtRest
 import ch.nokillswit.environments.EnvironmentServiceKey
 import ch.nokillswit.toadie.ToadieServiceKey
+import ch.nokillswit.auth.sso.SsoStoreKey
 
 /** The V3 seed account's well-known bcrypt hash (plaintext "changeme"). */
 internal const val SEED_PASSWORD_HASH = "\$2y\$12\$VD60LjzPo00G5MtaWE3h9OrqYUid.MVxc5D7oHsM8oErnD9wuIvya"
@@ -69,7 +70,7 @@ suspend fun Application.configureBootstrap() {
         val seedAdmin = userService.findWithIdByEmail(SEED_ADMIN_EMAIL)?.second
         if (seedAdmin != null) {
             for (burned in BURNED_INITIAL_PASSWORDS) {
-                check(!verifyPassword(burned, seedAdmin.passwordHash)) {
+                check(seedAdmin.passwordHash == null || !verifyPassword(burned, seedAdmin.passwordHash)) {
                     "The seed admin still uses a publicly known password — rotate it before production startup."
                 }
             }
@@ -95,4 +96,5 @@ suspend fun Application.configureBootstrap() {
 private fun Application.encryptedAtRestServices(): List<EncryptedAtRest> = listOf(
     attributes[EnvironmentServiceKey],
     attributes[ToadieServiceKey],
+    attributes[SsoStoreKey],
 )

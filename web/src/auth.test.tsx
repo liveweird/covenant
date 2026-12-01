@@ -4,7 +4,16 @@ import { act, renderWithProviders, screen } from "./test/render";
 import { authedFetch } from "./api/http";
 import { persistSession } from "./api/session";
 import { jsonResponse } from "./test/http";
-import { RedirectIfAuthed, RequireAdmin, RequireAuth, consumeSignedOut, flagSignedOut, hasPendingSignedOut, useAdmin } from "./auth";
+import {
+  RedirectIfAuthed,
+  RequireAdmin,
+  RequireAuth,
+  consumeSignedOut,
+  flagSignedOut,
+  hasPendingSignedOut,
+  internalReturnLocation,
+  useAdmin,
+} from "./auth";
 
 const TOKEN_KEY = "covenant.auth.token";
 
@@ -91,6 +100,15 @@ describe("route guards", () => {
     expect(destination).toHaveAttribute("data-pathname", "/contracts/5/diff");
     expect(destination).toHaveAttribute("data-search", "?from=10&to=11");
     expect(destination).toHaveAttribute("data-hash", "#compatibility");
+  });
+
+  test("return locations reject external, malformed and control-character paths", () => {
+    expect(internalReturnLocation({ from: { pathname: "//evil.example/x" } })).toBe("/");
+    expect(internalReturnLocation({ from: { pathname: 42 } })).toBe("/");
+    expect(internalReturnLocation({ from: { pathname: "/contracts\nadmin" } })).toBe("/");
+    expect(internalReturnLocation({
+      from: { pathname: "/contracts", search: "?page=2\nX", hash: "#ok\u0000bad" },
+    })).toBe("/contracts");
   });
 
   test("RequireAdmin sends a regular user home and renders the outlet for an admin", () => {

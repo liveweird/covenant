@@ -29,3 +29,30 @@ The public `/api/v1/health` and `/api/v1/ready` routes are exempt from HTTPS red
 container-local probes work even with `HTTP_BEHIND_PROXY=false`. Other production HTTP routes
 still redirect. The image healthcheck requires status 200; Kubernetes includes a bounded startup
 probe and gives readiness four seconds for the application's three-second database budget.
+
+## Okta single sign-on
+
+Register a dedicated OIDC Web Application as described in the [README](../../../README.md#sign-in-with-okta).
+Set the sign-in and sign-out redirect URIs to the deployed Covenant origin, using HTTPS in
+production. Approve an existing regular user's email in Covenant and assign that user to the
+Okta application before testing. The provider must supply a verified email in its ID token.
+
+- **Compose:** supply the `SSO_*` environment settings through the operator environment and
+  recreate the app service. The checked-in demo starts with SSO disabled. Use the
+  [isolated browser-test overlay](../../../e2e/README.md#optional-okta-sign-in-journeys) for a
+  credential-free test. The test provider belongs only on that disposable stack.
+- **Kubernetes:** supply the non-secret `SSO_*` settings in the optional `covenant-sso-config`
+  ConfigMap in the `covenant` namespace. Add the `SSO_CLIENT_SECRET` key to the existing
+  `covenant-secrets` Secret through the deployment's secret management. Restart the app after
+  configuration changes. The ingress must pass the public host and scheme and avoid recording
+  the callback query string in access logs.
+
+Confirm that `GET /api/v1/login/options` lists the expected provider label. In a fresh
+browser, verify that an assigned, approved user can open a protected Covenant URL, sign in
+at Okta, return to that URL and sign out. Verify administrator password access as well.
+
+For operational rollback, set `SSO_ENABLED=false` and restart the app. Existing password
+sessions continue; SSO sessions are rejected while the provider is disabled. Plan password
+access for any passwordless accounts that still need to sign in. Schema migrations are
+forward-only; a binary predating support for passwordless rows needs a separate rollback plan
+once those rows exist.

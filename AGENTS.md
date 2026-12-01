@@ -17,7 +17,8 @@ remain in the shared references rather than being copied here.
 
 Covenant deliberately mirrors [Toadie](https://github.com/liveweird/toadie) and
 [Lettuce](https://github.com/liveweird/lettuce). The implemented surface includes
-authentication/session handling (JWT pair, revocation blocklist, capacity-bounded lockout,
+authentication/session handling (JWT pair, revocation blocklist, optional Okta/OIDC sign-in
+with administrator-approved account linking and persisted SSO sessions, capacity-bounded lockout,
 rate limits), capacity-bounded email MFA and password reset, admin-managed users and per-user
 feature flags, the synced user language,
 shared paging, and the React shell (nav model, command palette, theme, changelog). The catalog
