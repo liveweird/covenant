@@ -3,7 +3,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { Alert, Badge, Button, Group, Menu, Modal, Select, Stack, Table, Text } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { IconKey, IconPencil, IconPlus, IconToggleLeft, IconTrash, IconUsers } from "@tabler/icons-react";
+import { IconKey, IconLinkOff, IconPencil, IconPlus, IconToggleLeft, IconTrash, IconUsers } from "@tabler/icons-react";
 import { deleteUser, listUsers, type UserResponse } from "../api/users";
 import { getUserId } from "../api/session";
 import { useAdmin } from "../auth";
@@ -20,10 +20,12 @@ import TableViewport from "../components/TableViewport";
 import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
 import { usePagedSort } from "../hooks/usePagedSort";
 import { useResetPassword } from "../hooks/useResetPassword";
+import { useUnlinkSso } from "../hooks/useUnlinkSso";
 import { isString, useStoredState } from "../hooks/useStoredState";
 import { loadErrorMessage, saveErrorMessage } from "../utils/saveError";
 import PageHeader from "../components/PageHeader";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
+import ConfirmActionModal from "../components/ConfirmActionModal";
 
 const SORT_FIELDS = ["name", "email"] as const;
 type SortField = (typeof SORT_FIELDS)[number];
@@ -73,6 +75,7 @@ export default function Users() {
 
   // The reset flow: confirm → generate client-side → PUT → the one-time reveal modal.
   const reset = useResetPassword();
+  const unlink = useUnlinkSso();
 
 
   const total = data?.total ?? 0;
@@ -168,6 +171,11 @@ export default function Users() {
                             {t("users.youBadge")}
                           </Badge>
                         )}
+                        {user.sso && (
+                          <Badge size="xs" variant="outline" color="gray">
+                            {t("users.ssoBadge")}
+                          </Badge>
+                        )}
                       </Group>
                     </Table.Td>
                     <Table.Td>
@@ -214,6 +222,15 @@ export default function Users() {
                             >
                               {t("users.resetPassword")}
                             </Menu.Item>
+                            {user.sso && (
+                              <Menu.Item
+                                leftSection={<IconLinkOff size={14} />}
+                                onClick={() => unlink.request(user)}
+                                aria-label={t("users.unlinkSsoAria", { name: user.name })}
+                              >
+                                {t("users.unlinkSso")}
+                              </Menu.Item>
+                            )}
                             <Menu.Item
                               color="red"
                               leftSection={<IconTrash size={14} />}
@@ -302,6 +319,23 @@ export default function Users() {
         reveal={reset.revealed}
         title={t("users.resetDoneTitle")}
         onClose={reset.closeReveal}
+      />
+
+      <ConfirmActionModal
+        opened={unlink.target !== null}
+        onClose={unlink.clearTarget}
+        title={t("users.unlinkTitle")}
+        message={
+          <Stack gap="xs">
+            <Text>{t("users.unlinkBody", { name: unlink.target?.name })}</Text>
+            {unlink.target?.hasPassword === false && <Text c="dimmed">{t("users.unlinkBodyNoPassword")}</Text>}
+            {unlink.error && <Alert color="red" variant="light">{unlink.error}</Alert>}
+          </Stack>
+        }
+        cancelLabel={t("common.action.cancel")}
+        confirmLabel={t("users.unlinkConfirm")}
+        onConfirm={() => void unlink.confirm()}
+        loading={unlink.pending}
       />
     </Stack>
   );

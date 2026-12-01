@@ -33,6 +33,7 @@ const EXISTING_USER = {
   email: "alice@example.com",
   roles: [] as string[],
   disabledFeatures: ["MFA"] as string[],
+  hasPassword: true,
 };
 
 describe("UserFeatures page", () => {
@@ -77,6 +78,14 @@ describe("UserFeatures page", () => {
     renderPage(7);
     const mfa = (await screen.findByRole("switch", { name: /email mfa/i })) as HTMLInputElement;
     expect(mfa.checked).toBe(false);
+  });
+
+  test("a passwordless account explains why disabled email MFA cannot be enabled", async () => {
+    mockApi({ user: { ...EXISTING_USER, hasPassword: false } });
+    renderPage(7);
+
+    expect(await screen.findByText("Set a password before enabling email MFA.")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /email mfa/i })).toBeDisabled();
   });
 
   test("toggling and saving PUTs the wholesale disabled set, toasts, and returns to /users", async () => {

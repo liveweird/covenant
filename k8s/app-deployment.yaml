@@ -116,6 +116,17 @@ spec:
                   name: covenant-secrets
                   key: SMTP_PASSWORD
                   optional: true
+            - name: SSO_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: covenant-secrets
+                  key: SSO_CLIENT_SECRET
+                  optional: true
+          # Optional non-secret OIDC settings. See the run-stack playbook.
+          envFrom:
+            - configMapRef:
+                name: covenant-sso-config
+                optional: true
           # Local render placeholder. apply-local.sh substitutes an immutable per-build tag
           # before kubectl sees the manifest; OrbStack shares Docker's image store.
           image: covenant-app:local-build

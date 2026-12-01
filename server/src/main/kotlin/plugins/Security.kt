@@ -1,6 +1,9 @@
 package ch.nokillswit.plugins
 
 import ch.nokillswit.auth.TOKEN_TYPE_ACCESS
+import ch.nokillswit.auth.SsoSessionClaims
+import ch.nokillswit.auth.sso.SsoRuntimeKey
+import ch.nokillswit.auth.ssoSessionClaims
 import ch.nokillswit.auth.TokenBlocklistServiceKey
 import ch.nokillswit.infra.catchingFailures
 import ch.nokillswit.infra.config.requireConfigLong
@@ -100,8 +103,24 @@ fun Application.configureSecurity() {
                 // Every server-minted token carries a jti; one without it could never be
                 // blocklisted, so reject it before the database lookup too.
                 val jti = credential.payload.id ?: return@validate null
+                val ssoClaims = credential.payload.ssoSessionClaims()
+                if (ssoClaims == SsoSessionClaims.Malformed) return@validate null
                 val revoked = catchingFailures(
-                    { application.attributes[TokenBlocklistServiceKey].isRevoked(jti) },
+                    {
+                        when (ssoClaims) {
+                            SsoSessionClaims.Absent -> application.attributes[TokenBlocklistServiceKey].isRevoked(jti)
+                            SsoSessionClaims.Malformed -> true
+                            is SsoSessionClaims.Valid -> {
+                                val userId = credential.payload.getClaim("userId").asLong()
+                                    ?.takeIf { it in 1..UInt.MAX_VALUE.toLong() }?.toUInt()
+                                    ?: return@catchingFailures true
+                                val runtime = application.attributes.getOrNull(SsoRuntimeKey)
+                                runtime == null || !application.attributes[TokenBlocklistServiceKey].isSsoSessionLive(
+                                    jti, userId, ssoClaims.sessionId, ssoClaims.version, runtime.providerHash,
+                                )
+                            }
+                        }
+                    },
                     { cause ->
                         attributes.put(BlocklistFailureKey, cause)
                         return@validate null

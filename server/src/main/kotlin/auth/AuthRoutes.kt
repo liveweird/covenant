@@ -2,6 +2,9 @@ package ch.nokillswit.auth
 
 import ch.nokillswit.audit.audit
 import ch.nokillswit.authz.TooManyRequestsException
+import ch.nokillswit.auth.sso.SsoRuntimeKey
+import ch.nokillswit.auth.sso.SsoStoreKey
+import ch.nokillswit.auth.sso.refreshSsoResponse
 import ch.nokillswit.authz.UnauthorizedException
 import ch.nokillswit.infra.config.requireConfigInt
 import ch.nokillswit.infra.config.requireConfigLong
@@ -33,6 +36,7 @@ import io.ktor.server.plugins.ratelimit.rateLimit
 import io.ktor.server.request.receive
 import io.ktor.server.request.receiveNullable
 import io.ktor.server.response.respond
+import io.ktor.server.response.header
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
@@ -90,7 +94,11 @@ data class LoginResponse(
     val disabledFeatures: List<Feature>,
     /** The user's stored language (V1) — the SPA applies it to the UI on login/refresh. */
     val language: String,
+    val hasPassword: Boolean = true,
 )
+
+@Serializable
+data class LogoutResponse(val endSessionUrl: String)
 
 // The refresh rejection detail per audited reason — data beside the handler, not control flow
 // in it. Every reason has its explicit entry; the handler's fallback is generic, so a typo in
@@ -102,6 +110,8 @@ private val REFRESH_REJECT_MESSAGES = mapOf(
     "malformed" to "Malformed refresh token",
     "user_gone" to "User no longer exists",
     "credential_changed" to "Refresh token predates a password change",
+    "sso_disabled" to "Single sign-on is disabled",
+    "sso_changed" to "Single sign-on session expired or revoked",
 )
 
 internal const val MAX_DURATION_SECONDS = 30L * 24 * 3600
@@ -140,6 +150,7 @@ private fun JwtConfig.authResponse(userId: UInt, user: User): LoginResponse {
         // Not a JWT claim: the SPA reads it from this response, and emails read it fresh
         // at send time — nothing needs it inside the token.
         language = user.language,
+        hasPassword = user.passwordHash != null,
     )
 }
 
@@ -274,7 +285,7 @@ private fun Route.login(deps: AuthDeps) {
                 verifyPassword(req.password, TIMING_EQUALIZER_HASH)
                 false
             } else {
-                verifyPassword(req.password, record.second.passwordHash)
+                record.second.passwordHash?.let { verifyPassword(req.password, it) } ?: false
             }
         if (record == null || !credentialsValid) {
             val failureResult = loginThrottle.recordFailure(email)
@@ -409,7 +420,23 @@ private fun Route.refresh(deps: AuthDeps) {
         if (credentialRevision != user.credentialRevision) {
             reject("credential_changed", rawUserId)
         }
-        call.respond(HttpStatusCode.OK, jwtConfig.authResponse(userId, user))
+        when (val claims = decoded.ssoSessionClaims()) {
+            SsoSessionClaims.Absent -> call.respond(HttpStatusCode.OK, jwtConfig.authResponse(userId, user))
+            SsoSessionClaims.Malformed -> reject("malformed", rawUserId)
+            is SsoSessionClaims.Valid -> {
+                val runtime = call.application.attributes.getOrNull(SsoRuntimeKey)
+                    ?: reject("sso_disabled", rawUserId)
+                if (claims.version != user.ssoVersion) reject("sso_changed", rawUserId)
+                val response = try {
+                    jwtConfig.refreshSsoResponse(
+                        userId, user, claims.sessionId, call.application.attributes[SsoStoreKey], runtime,
+                    )
+                } catch (_: UnauthorizedException) {
+                    reject("sso_changed", rawUserId)
+                }
+                call.respond(HttpStatusCode.OK, response)
+            }
+        }
     }
 }
 
@@ -458,6 +485,7 @@ private fun Route.logout(deps: AuthDeps) {
     val blocklist = deps.blocklist
     val refreshVerifier = deps.refreshVerifier
     post("/api/v1/logout") {
+        call.response.header("Cache-Control", "no-store")
         val principal = call.principal<JWTPrincipal>()!!
         val jti = principal.payload.id
         val exp = principal.payload.expiresAt?.time ?: System.currentTimeMillis()
@@ -501,11 +529,26 @@ private fun Route.logout(deps: AuthDeps) {
                 blocklist.revoke(rjti, decoded.expiresAt?.time ?: System.currentTimeMillis())
             }
         }
+        val rawUserId = principal.payload.getClaim("userId").asLong()
+        val userId = rawUserId?.takeIf { it in 1..UInt.MAX_VALUE.toLong() }?.toUInt()
+        val idToken = when (val claims = principal.payload.ssoSessionClaims()) {
+            is SsoSessionClaims.Valid -> userId?.let {
+                call.application.attributes[SsoStoreKey].revokeSession(claims.sessionId, it)
+            }
+            else -> null
+        }
+        val signOut = idToken?.let {
+            call.application.attributes.getOrNull(ProviderSignOutKey)?.endSessionUrl(it)
+                ?: ProviderSignOutResult.Unsupported
+        }
         audit(
             "logout",
             "userId" to principal.payload.getClaim("userId").asLong(),
             "email" to principal.payload.getClaim("email").asString(),
+            "sso" to signOut?.auditWire,
         )
-        call.respond(HttpStatusCode.NoContent)
+        if (signOut is ProviderSignOutResult.Redirect) {
+            call.respond(HttpStatusCode.OK, LogoutResponse(signOut.url))
+        } else call.respond(HttpStatusCode.NoContent)
     }
 }

@@ -109,6 +109,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/login/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the sign-in page may offer besides the password form
+         * @description Public. Always registered, so a deployment with single sign-on disabled
+         *     (`SSO_ENABLED=false`, the default) answers `{"sso": null}` instead of `404`. With SSO
+         *     enabled, `sso.label` is the provider name for the "Sign in with ..." button
+         *     (`SSO_LABEL`, default `Okta`). Never cached (`Cache-Control: no-store`); deliberately
+         *     outside the SSO rate-limit bucket, since the answer is a constant.
+         */
+        get: operations["getLoginOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/login/sso/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Begin an OIDC sign-in (browser navigation)
+         * @description Available when `SSO_ENABLED=true` (otherwise `404`). Open as a top-level browser
+         *     navigation. It sets the signed, HttpOnly, `SameSite=Lax` attempt cookie
+         *     (`__Host-covenant_sso`, `Secure`, `Path=/`, no `Domain` in production; `covenant_sso` over
+         *     plain http in development; ten minutes) and answers `302` to the identity
+         *     provider's authorization endpoint (authorization code flow with PKCE S256). A failure
+         *     before the redirect (the provider is unreachable) answers `302` to
+         *     `/login#sso_error=failed`. Never cached; rate-limited per client IP with the SSO bucket
+         *     (a throttled start answers `429`).
+         */
+        get: operations["startSsoLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/login/sso/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The identity provider's redirect target (browser navigation)
+         * @description Available when `SSO_ENABLED=true` (otherwise `404`). The registered redirect URI.
+         *     Sign-in outcomes, including a throttled request, return `302`. Success redirects to
+         *     `/login/sso#code=<one-time code>` (the code travels in the fragment, so it reaches
+         *     neither server logs nor a Referer), and every failure redirects to
+         *     `/login#sso_error=<cancelled|expired|failed|not_allowed>`; the precise reason goes to
+         *     the audit trail only. The attempt cookie is kept on success (the exchange needs it) and
+         *     cleared on a failure that owns the browser's attempt.
+         */
+        get: operations["completeSsoLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/login/sso/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange the one-time sign-in code for a JWT pair
+         * @description Available when `SSO_ENABLED=true` (otherwise `404`). The second step of an SSO
+         *     sign-in: the SPA posts the code it read from the redirect fragment. The code is
+         *     single-use, expires after 60 seconds and is bound to the browser that started the
+         *     attempt: the request must carry that attempt's cookie (`__Host-covenant_sso` in
+         *     production, `covenant_sso` in development). Answers the ordinary `LoginResponse` for eligible
+         *     active regular users with email MFA disabled. Unknown, expired, replayed and browser-mismatched
+         *     codes, or an account changed since the callback, return a uniform `401`. Codes longer than
+         *     43 characters return `400`. Never cached; rate-limited per client IP with the SSO bucket.
+         */
+        post: operations["exchangeSsoCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/refresh": {
         parameters: {
             query?: never;
@@ -128,6 +232,7 @@ export interface paths {
          *     token's credential revision no longer matches the user's current credentials. Password
          *     changes invalidate earlier refresh tokens even within the same clock second. Legacy
          *     tokens without a credential revision require a fresh sign-in after upgrading to 0.14.1.
+         *     SSO refresh tokens additionally require their original SSO session to remain active.
          */
         post: operations["refresh"];
         delete?: never;
@@ -148,7 +253,8 @@ export interface paths {
         /**
          * Revoke the bearer token (server-side denylist)
          * @description Revokes the access token carried in the `Authorization` header. If a `refreshToken` is
-         *     supplied in the body, it is revoked too. The body is optional.
+         *     supplied in the body, it is revoked too. The body is optional. For SSO, this also ends
+         *     the whole local SSO session before offering a provider sign-out URL, when available.
          */
         post: operations["logout"];
         delete?: never;
@@ -170,9 +276,10 @@ export interface paths {
          * Request a self-service password reset
          * @description Normally answers `202` for a well-formed request, whether or not an account with that
          *     email exists (no account enumeration; the actual work happens asynchronously). If the
-         *     account exists, a new password is generated and emailed first; only after delivery does
+         *     account has a local password, a new password is generated and emailed first; only after delivery does
          *     its hash replace the old one (which stops working, and outstanding refresh tokens are
-         *     invalidated). Throttled per submitted email — one request per interval
+         *     invalidated). For a passwordless account, an administrator must set the initial local
+         *     password. Throttled per submitted email — one request per interval
          *     (default 60 s, `PASSWORD_RESET_MIN_INTERVAL_SECONDS`) — uniformly for existing and
          *     unknown addresses, and rate-limited per client IP. The in-memory cooldown store admits
          *     at most `PASSWORD_RESET_MAX_TRACKED` identities (default 10,000). At capacity a new
@@ -246,6 +353,9 @@ export interface paths {
          * @description ADMIN only. The password is deliberately not writable here (it has its own endpoint).
          *     Demoting the LAST active administrator is a `409` — the management surface must stay
          *     reachable. An email already used by another active account is also a `409`.
+         *     An administrator may explicitly approve an email for first-time SSO linking. Changing
+         *     the address clears its previous approval unless the new address is explicitly approved.
+         *     A passwordless user must have a password set before being promoted to administrator.
          */
         put: operations["updateUser"];
         post?: never;
@@ -280,8 +390,9 @@ export interface paths {
          *     never feature-gated, so an admin can always find their way back). `MFA` is the one
          *     inverted-default flag: users start with it in the disabled set, and a set omitting it
          *     — the empty "re-enable everything" array included — ENABLES the login second factor.
-         *     The set rides the JWT, so a change takes effect at the target's next token refresh
-         *     (≤15 min) or login. Audited as `user.features_changed` on an actual change.
+         *     For password sessions the set refreshes at the next token refresh or login. Enabling
+         *     email MFA ends SSO sessions and requires the account to have a local password.
+         *     Audited as `user.features_changed` on an actual change.
          */
         put: operations["setUserDisabledFeatures"];
         post?: never;
@@ -316,6 +427,31 @@ export interface paths {
         put: operations["setUserLanguage"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/sso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink a user's single sign-on identity (ADMIN only)
+         * @description Clears the assigned external identity and revokes existing SSO sessions and pending
+         *     exchanges. The user's password and roles are preserved. A subsequent eligible sign-in
+         *     with the same verified email can link the account again. An administrator may also
+         *     release the identity of a soft-deleted account. The caller cannot unlink themselves.
+         */
+        delete: operations["unlinkUserSso"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2280,7 +2416,27 @@ export interface components {
             email: string;
             password: string;
         };
+        LoginOptionsResponse: {
+            /** @description The single sign-on option; null when SSO is disabled on this deployment. */
+            sso: {
+                /** @description The provider name for the "Sign in with ..." button. */
+                label: string;
+            } | null;
+        };
+        SsoExchangeRequest: {
+            /** @description The one-time code from the `/login/sso#code=` redirect fragment. */
+            code: string;
+        };
+        LogoutResponse: {
+            /**
+             * Format: uri
+             * @description Provider sign-out URL supplied after ending the local SSO session.
+             */
+            endSessionUrl: string;
+        };
         LoginResponse: {
+            /** @description Whether the signed-in user has a local password. Defaults to true if omitted. */
+            hasPassword?: boolean;
             /** @description Short-lived access token; send as the `Authorization: Bearer` value. */
             token: string;
             /**
@@ -2359,11 +2515,19 @@ export interface components {
             language?: components["schemas"]["Language"] | null;
         };
         UserUpdateRequest: {
+            /** @description Explicit approval for first-time SSO linking by this email. When omitted, retain approval for the same address only. */
+            ssoEmailLinkAllowed?: boolean;
             name: string;
             email: string;
             roles: components["schemas"]["UserRole"][];
         };
         UserResponse: {
+            /** @description Whether this account is linked to an external identity. Visible to the account owner and administrators. */
+            sso?: boolean;
+            /** @description Whether this account has a local password. Visible to the account owner and administrators. */
+            hasPassword?: boolean;
+            /** @description Whether the email is approved for first-time linking. Visible to administrators when SSO is enabled. */
+            ssoEmailLinkAllowed?: boolean;
             /** Format: int32 */
             id: number;
             name: string;
@@ -4675,7 +4839,10 @@ export interface components {
         ErrorSource: components["schemas"]["FindingSource"][];
     };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description This response must not be stored. */
+        NoStore: "no-store";
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -4798,6 +4965,123 @@ export interface operations {
             500: components["responses"]["InternalServerError"];
         };
     };
+    getLoginOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sign-in options */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOptionsResponse"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    startSsoLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the identity provider (or to `/login#sso_error=failed`) */
+            302: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    /** @description The authorization URL, or the login page's error location */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    completeSsoLogin: {
+        parameters: {
+            query?: {
+                /** @description The authorization code (success redirect from the provider). */
+                code?: string;
+                /** @description The opaque state echoed by the provider; must match the attempt cookie. */
+                state?: string;
+                /** @description The provider's error code (for example `access_denied` when the user cancels). */
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to `/login/sso#code=...` on success, or to `/login#sso_error=...` */
+            302: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    /** @description A relative login-page location */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    exchangeSsoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SsoExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Token issued */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalServerError"];
+            /** @description The deployment cannot admit another SSO session right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -4840,6 +5124,16 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The local SSO session has ended and the browser can end the provider session */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogoutResponse"];
+                };
+            };
             /** @description Token revoked */
             204: {
                 headers: {
@@ -5097,6 +5391,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             415: components["responses"]["UnsupportedMediaType"];
             500: components["responses"]["InternalServerError"];
         };
@@ -5136,6 +5431,32 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    unlinkUserSso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identity unlinked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalServerError"];
         };
     };

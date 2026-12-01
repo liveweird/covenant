@@ -17,6 +17,7 @@ import { isBoolean, useStoredState } from "./hooks/useStoredState";
 import classes from "./theme.module.css";
 
 const Login = lazy(() => import("./pages/Login"));
+const SsoCallback = lazy(() => import("./pages/SsoCallback"));
 const Hierarchy = lazy(() => import("./pages/Hierarchy"));
 const Contracts = lazy(() => import("./pages/Contracts"));
 const Errors = lazy(() => import("./pages/Errors"));
@@ -194,6 +195,7 @@ export default function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
+        <Route path="/login/sso" element={<SsoCallback />} />
         <Route
           path="/login"
           element={

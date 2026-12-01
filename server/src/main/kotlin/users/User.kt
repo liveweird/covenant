@@ -1,5 +1,7 @@
 package ch.nokillswit.users
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -31,7 +33,7 @@ enum class Feature { MFA }
 data class User(
     val name: String,
     val email: String,
-    val passwordHash: String,
+    val passwordHash: String?,
     val role: UserRole = UserRole.USER,
     // Per-user feature flags (V5) — the DISABLED set, empty = full access. Rides the domain
     // object like the role so /login and /refresh mint the claim from the same read. Never
@@ -47,11 +49,18 @@ data class User(
     // of every email sent to the user. Set at create; never client-settable via the
     // whole-user PUT — changed only by PUT /users/{id}/language (target user or ADMIN).
     val language: String = "en",
+    val ssoIssuer: String? = null,
+    val ssoSubject: String? = null,
+    val ssoVersion: Long = 0,
+    val ssoEmailLinkAllowed: Boolean = false,
 ) {
     /** The wire/claim shape: additional roles only — empty for a regular user. */
     val additionalRoles: Set<UserRole>
         get() = role.asAdditionalRoles()
 }
+
+internal val User.ssoAllowed: Boolean
+    get() = role == UserRole.USER && Feature.MFA in disabledFeatures && ssoIssuer != null && ssoSubject != null
 
 /** The wire/audit shape of one stored role: additional roles only — empty for the baseline. */
 fun UserRole.asAdditionalRoles(): Set<UserRole> =
@@ -74,6 +83,7 @@ data class UserUpdateRequest(
     val name: String,
     val email: String,
     val roles: List<UserRole>,
+    val ssoEmailLinkAllowed: Boolean? = null,
 )
 
 @Serializable
@@ -87,15 +97,27 @@ data class UserResponse(
     val disabledFeatures: List<Feature>,
     /** The stored per-user language (V1) — the ONE synced language (UI + emails). */
     val language: String,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sso: Boolean? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val hasPassword: Boolean? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val ssoEmailLinkAllowed: Boolean? = null,
 )
 
-fun User.toResponse(id: UInt) = UserResponse(
+fun User.toResponse(id: UInt, showSignInMethods: Boolean = true, showSsoApproval: Boolean = true) = UserResponse(
     id = id,
     name = name,
     email = email,
     roles = additionalRoles.sortedBy { it.name },
     disabledFeatures = disabledFeatures.sortedBy { it.name },
     language = language,
+    sso = (ssoIssuer != null).takeIf { showSignInMethods },
+    hasPassword = (passwordHash != null).takeIf { showSignInMethods },
+    ssoEmailLinkAllowed = ssoEmailLinkAllowed.takeIf { showSsoApproval },
 )
 
 /** Body of PUT /users/{id}/language (target user or ADMIN — the switcher's save). */

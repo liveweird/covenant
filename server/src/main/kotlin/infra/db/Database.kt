@@ -21,6 +21,8 @@ import ch.nokillswit.contracts.ReleaseLineService
 import ch.nokillswit.contracts.ReleaseLineServiceKey
 import ch.nokillswit.contracts.checks.ChecksServiceKey
 import ch.nokillswit.auth.TokenBlocklistServiceKey
+import ch.nokillswit.auth.sso.SsoStore
+import ch.nokillswit.auth.sso.SsoStoreKey
 import ch.nokillswit.domains.DomainService
 import ch.nokillswit.domains.DomainServiceKey
 import ch.nokillswit.systems.SystemService
@@ -39,6 +41,7 @@ import ch.nokillswit.contracts.ContractSubscriptionService
 import ch.nokillswit.contracts.ContractActivityKey
 import ch.nokillswit.contracts.ContractActivity
 import ch.nokillswit.infra.crypto.FieldCipherKey
+import ch.nokillswit.infra.config.requireConfigLong
 import ch.nokillswit.environments.EnvironmentServiceKey
 import ch.nokillswit.environments.EnvironmentService
 import ch.nokillswit.toadie.ToadieService
@@ -57,6 +60,14 @@ suspend fun Application.configureDatabase() {
     val userService = UserService(database)
     attributes.put(R2dbcDatabaseKey, database)
     attributes.put(UserServiceKey, userService)
+    attributes.put(
+        SsoStoreKey,
+        SsoStore(
+            database,
+            attributes[FieldCipherKey],
+            sessionCap = requireConfigLong(environment.config, "sso.sessionCapacity", min = 0),
+        ),
+    )
     val teamService = TeamService(database)
     attributes.put(TeamServiceKey, teamService)
     val domainService = DomainService(database)

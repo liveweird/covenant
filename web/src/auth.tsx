@@ -23,18 +23,38 @@ export function notifyAuthChange(): void {
 }
 
 let pendingSignedOutBanner = false;
+const SIGNED_OUT_KEY = "covenant.signedOut";
 
 export function flagSignedOut(): void {
   pendingSignedOutBanner = true;
 }
 
+/** Preserve the notice across the provider's top-level sign-out round trip. */
+export function persistSignedOut(): void {
+  try {
+    sessionStorage.setItem(SIGNED_OUT_KEY, "1");
+  } catch {
+    // Blocked storage only loses the notice; local sign-out has already completed.
+  }
+}
+
 export function hasPendingSignedOut(): boolean {
-  return pendingSignedOutBanner;
+  if (pendingSignedOutBanner) return true;
+  try {
+    return sessionStorage.getItem(SIGNED_OUT_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 export function consumeSignedOut(): boolean {
-  const v = pendingSignedOutBanner;
+  const v = hasPendingSignedOut();
   pendingSignedOutBanner = false;
+  try {
+    sessionStorage.removeItem(SIGNED_OUT_KEY);
+  } catch {
+    // The in-memory notice is still consumed when storage is unavailable.
+  }
   return v;
 }
 
@@ -50,9 +70,30 @@ export function useAdmin(): boolean {
 
 type LocationStateWithFrom = { from?: { pathname?: string; search?: string; hash?: string } } | null;
 
-function destination(state: LocationStateWithFrom): string {
-  const from = state?.from;
-  return from?.pathname ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : "/";
+export function internalReturnLocation(state: unknown): string {
+  const typed = state as LocationStateWithFrom;
+  const from = typed?.from;
+  const pathname = from?.pathname;
+  const hasControl = (value: string) => Array.from(value).some((character) => {
+    const code = character.codePointAt(0) ?? 0;
+    return code < 32 || code === 127;
+  });
+  if (
+    typeof pathname !== "string"
+    || !pathname.startsWith("/")
+    || pathname.startsWith("//")
+    || pathname.includes("\\")
+    || hasControl(pathname)
+  ) return "/";
+  const rawSearch = from?.search;
+  const rawHash = from?.hash;
+  const search = typeof rawSearch === "string"
+    && (rawSearch === "" || rawSearch.startsWith("?"))
+    && !hasControl(rawSearch) ? rawSearch : "";
+  const hash = typeof rawHash === "string"
+    && (rawHash === "" || rawHash.startsWith("#"))
+    && !hasControl(rawHash) ? rawHash : "";
+  return `${pathname}${search}${hash}`;
 }
 
 export function RequireAuth(): ReactElement {
@@ -78,7 +119,7 @@ export function RedirectIfAuthed({ children }: { children: ReactElement }): Reac
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   if (isAuthenticated) {
-    return <Navigate to={destination(location.state as LocationStateWithFrom)} replace />;
+    return <Navigate to={internalReturnLocation(location.state)} replace />;
   }
   return children;
 }

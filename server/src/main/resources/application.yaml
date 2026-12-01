@@ -47,6 +47,7 @@ ktor:
       - ch.nokillswit.contracts.ReviewInboxRoutesKt.configureReviewInboxRoutes
       - ch.nokillswit.notifications.NotificationRoutesKt.configureNotificationRoutes
       - ch.nokillswit.auth.AuthRoutesKt.configureAuthRoutes
+      - ch.nokillswit.auth.sso.SsoRoutesKt.configureSso
       - ch.nokillswit.contracts.tryit.TryRoutesKt.configureTryRoutes
       - ch.nokillswit.contracts.infer.InferRoutesKt.configureInferRoutes
       # — catch-all router
@@ -121,6 +122,20 @@ jwt:
   # Longer-lived refresh token exchanged at POST /api/v1/refresh. Pure-sliding: each
   # refresh mints a fresh pair, so an idle session ends only after this window elapses.
   refreshExpiresInSeconds: "$JWT_REFRESH_EXPIRES_IN_SECONDS:3600"
+
+sso:
+  enabled: "$SSO_ENABLED:false"
+  label: "$SSO_LABEL:Okta"
+  issuer: "$SSO_ISSUER:"
+  clientId: "$SSO_CLIENT_ID:"
+  clientSecret: "$SSO_CLIENT_SECRET:"
+  redirectUri: "$SSO_REDIRECT_URI:"
+  postLogoutRedirectUri: "$SSO_POST_LOGOUT_REDIRECT_URI:"
+  scopes: "$SSO_SCOPES:openid email profile"
+  allowedEmailDomains: "$SSO_ALLOWED_EMAIL_DOMAINS:"
+  autoProvision: "$SSO_AUTO_PROVISION:false"
+  # Maximum simultaneously persisted SSO session families; exhausted capacity fails closed with 503.
+  sessionCapacity: "$SSO_SESSION_CAPACITY:100000"
 
 bootstrap:
   # When set and the V3 seed admin still has the well-known "changeme" password,

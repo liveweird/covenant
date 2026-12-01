@@ -36,10 +36,23 @@ jobs:
         working-directory: e2e
         run: npx playwright test
 
+      - name: Start isolated SSO stack
+        run: docker compose -p covenant-sso -f docker-compose.yaml -f e2e/compose.sso.yaml up -d --build --wait
+
+      - name: Run Okta sign-in journeys
+        working-directory: e2e
+        env:
+          E2E_SSO: "1"
+          E2E_BASE_URL: http://localhost:18082
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-sso-report
+        run: npx playwright test tests/sso.spec.ts
+
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
-          path: e2e/playwright-report/
+          path: |
+            e2e/playwright-report/
+            e2e/playwright-sso-report/
           retention-days: 7

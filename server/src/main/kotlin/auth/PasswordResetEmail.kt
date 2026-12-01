@@ -66,6 +66,13 @@ internal suspend fun processPasswordReset(
             return
         }
         val (userId, user) = record
+        // Provider-only accounts may acquire their first local credential only through the
+        // authenticated admin password route. Keep the public 202 indistinguishable while
+        // refusing an unauthenticated reset request that would silently change that posture.
+        if (user.passwordHash == null) {
+            audit("password_reset.sso_only", "email" to email, "userId" to userId.toLong())
+            return
+        }
         val newPassword = generatePassword()
         // Send FIRST, then store: a delivery failure leaves the old password
         // working; a storage failure after delivery is recoverable by retrying.

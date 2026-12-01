@@ -83,3 +83,36 @@ page/row/deadline limits and sanitized errors constrain outbound work. Only sele
 metadata enters the cache. Toadie's integration key grants whole-ontology read access, so the
 connection is an explicit administrator decision to expose selected architecture data to the
 shared authenticated Covenant workspace. See `toadie-integration.md` for the full boundary.
+### OpenID Connect single sign-on
+
+OIDC is optional and disabled by default. Configuration is operator-controlled; incomplete
+enabled configuration and non-HTTPS production endpoints fail closed. Discovery, key retrieval
+and code exchange use a bounded, non-redirecting client dedicated to provider endpoints. The
+user-supplied contract URL fetcher has a separate trust boundary. The discovery issuer must
+match exactly. The client secret stays server-side.
+
+The browser starts a top-level authorization-code flow with PKCE S256. Covenant uses a signed,
+short-lived HttpOnly SameSite=Lax attempt cookie and validates state and nonce. The server verifies
+the identity token's signature, issuer, audience, lifetime, subject and verified email. After
+validation a one-time browser-bound handoff reaches the SPA as a fragment, which is consumed and
+removed. Login options, flow responses and token-bearing sign-out responses use `Cache-Control:
+no-store`. Callback query values are excluded from request telemetry. Reverse proxies must also
+omit them from their logs.
+
+The stable identity is issuer plus subject. The unique link survives soft deletion. First-time
+linking requires a currently eligible regular account and administrator-approved email. An approval
+belongs to the current address. Existing accounts start unapproved; administrator-created
+accounts start approved. Email domains and provider assignment limit admission. Automatic
+provisioning is separately opt-in and creates passwordless regular users. The provider's
+administrators can attest verified addresses in the domains entrusted to that provider. Role and
+team authorization remain local.
+
+SSO uses database-backed sessions and an account-specific SSO revision. Access and refresh checks
+require an active, eligible user and the configured provider's session. Logout, unlink, deletion,
+and relevant account changes invalidate access and refresh. Email MFA uses the password flow;
+the provider owns authentication assurance for SSO users. Privileged and email-MFA accounts need a
+local password. Only an administrator can set the first local password for a passwordless account.
+The self-service reset keeps its uniform response and skips delivery for those accounts.
+ID tokens retained for provider end-session are encrypted using the existing field cipher.
+Startup and subsequent SSO writes prune expired rows. The browser receives the provider URL only
+after local revocation. Password sessions keep their existing token and revocation behavior.

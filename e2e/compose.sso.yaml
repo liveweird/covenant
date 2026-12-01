@@ -1,0 +1,59 @@
+# Test-only issuer and credentials. Use the covenant-sso project so the normal demo's
+# database and ports stay independent. The issuer is internal; the sign-in form is public
+# to the localhost browser. Compose 2.24.4+ is required for !override.
+services:
+  postgres:
+    container_name: covenant-sso-postgres
+    ports: !override
+      - "127.0.0.1:15434:5432"
+
+  mailpit:
+    container_name: covenant-sso-mailpit
+    ports: !override
+      - "127.0.0.1:18027:8025"
+
+  checker:
+    container_name: covenant-sso-checker
+
+  stub-idp:
+    image: node:24.21.0-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1
+    command: ["node", "/stub/server.mjs"]
+    user: node
+    read_only: true
+    volumes:
+      - ./e2e/stub-idp:/stub:ro
+    environment:
+      STUB_IDP_ISSUER: "http://stub-idp:18090"
+      STUB_IDP_PUBLIC_URL: "http://localhost:18092"
+      STUB_IDP_CLIENT_ID: covenant-e2e
+      STUB_IDP_CLIENT_SECRET: e2e-only-not-a-secret
+      STUB_IDP_POST_LOGOUT_REDIRECT_URIS: "http://localhost:18082/login"
+    ports:
+      - "127.0.0.1:18092:18090"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:18090/healthz >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+
+  app:
+    container_name: covenant-sso-app
+    depends_on:
+      stub-idp:
+        condition: service_healthy
+    environment:
+      MAIL_APP_URL: "http://localhost:18082"
+      SSO_ENABLED: "true"
+      SSO_LABEL: Okta
+      SSO_ISSUER: "http://stub-idp:18090"
+      SSO_CLIENT_ID: covenant-e2e
+      SSO_CLIENT_SECRET: e2e-only-not-a-secret
+      SSO_REDIRECT_URI: "http://localhost:18082/api/v1/login/sso/callback"
+      SSO_POST_LOGOUT_REDIRECT_URI: "http://localhost:18082/login"
+      SSO_SCOPES: "openid email profile"
+      SSO_ALLOWED_EMAIL_DOMAINS: covenant.local
+      SSO_AUTO_PROVISION: "false"
+      SSO_SESSION_CAPACITY: "100000"
+    ports: !override
+      - "127.0.0.1:18082:8082"

@@ -22,15 +22,23 @@ const SESSION = {
 };
 
 describe("Login", () => {
+  const authFetch = vi.fn();
+  let loginOptionsResponse: Response;
+
   beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn());
+    authFetch.mockReset();
+    loginOptionsResponse = jsonResponse(200, { sso: null });
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === "/api/v1/login/options") return Promise.resolve(loginOptionsResponse);
+      return authFetch(input, init);
+    }));
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  const fetchMock = () => fetch as unknown as ReturnType<typeof vi.fn>;
+  const fetchMock = () => authFetch;
 
   async function submit(email = "user@test.example", password = "correct-horse") {
     const user = userEvent.setup();
@@ -46,6 +54,51 @@ describe("Login", () => {
     expect(await screen.findByText("Enter a valid email")).toBeInTheDocument();
     expect(screen.getByText("Password is required")).toBeInTheDocument();
     expect(fetchMock()).not.toHaveBeenCalled();
+  });
+
+  test("offers configured SSO above the password form and preserves the deep link", async () => {
+    loginOptionsResponse = jsonResponse(200, { sso: { label: "Okta" } });
+    renderWithProviders(<Login />, {
+      route: "/login",
+      state: { from: { pathname: "/contracts", search: "?type=OPENAPI", hash: "#quality" } },
+    });
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Sign in with Okta" }));
+    expect(JSON.parse(sessionStorage.getItem("covenant.sso.returnTo")!)).toEqual({
+      pathname: "/contracts", search: "?type=OPENAPI", hash: "#quality",
+    });
+  });
+
+  test("shows a coarse provider error once and removes it from the URL", async () => {
+    loginOptionsResponse = jsonResponse(200, { sso: { label: "Okta" } });
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<><Login /><DestinationProbe /></>} />
+      </Routes>,
+      { route: "/login#sso_error=not_allowed" },
+    );
+    expect(await screen.findByText("This account cannot sign in through single sign-on. Use your password or contact an administrator.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("/login")).toBeInTheDocument());
+  });
+
+  test("password fallback after an SSO error restores and consumes the saved return target", async () => {
+    sessionStorage.setItem("covenant.sso.returnTo", JSON.stringify({
+      pathname: "/contracts", search: "?page=2", hash: "#quality",
+    }));
+    loginOptionsResponse = jsonResponse(200, { sso: { label: "Okta" } });
+    fetchMock().mockResolvedValueOnce(jsonResponse(200, SESSION));
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/contracts" element={<DestinationProbe />} />
+      </Routes>,
+      { route: "/login#sso_error=failed" },
+    );
+    await screen.findByText(/Single sign-on could not be completed/);
+    await submit();
+    expect(await screen.findByText("/contracts?page=2#quality")).toBeInTheDocument();
+    expect(sessionStorage.getItem("covenant.sso.returnTo")).toBeNull();
   });
 
   test("a successful login persists the session", async () => {

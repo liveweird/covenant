@@ -65,6 +65,11 @@ export async function deleteUser(id: number): Promise<void> {
   await voidRequest(`/api/v1/users/${id}`, { method: "DELETE" });
 }
 
+/** Detach the provider identity and revoke that account's SSO sessions (ADMIN only). */
+export async function unlinkUserSso(id: number): Promise<void> {
+  await voidRequest(`/api/v1/users/${id}/sso`, { method: "DELETE" });
+}
+
 /** Wholesale-replace the user's disabled-feature set (ADMIN only). */
 export async function updateUserFeatures(id: number, disabledFeatures: Feature[]): Promise<void> {
   const body: FeaturesUpdateBody = { disabledFeatures };

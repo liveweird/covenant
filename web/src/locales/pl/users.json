@@ -10,6 +10,17 @@
   "resetPassword": "Zresetuj hasło",
   "resetPasswordAria": "Zresetuj hasło dla {{name}}",
   "youBadge": "Ty",
+  "ssoBadge": "SSO",
+  "ssoEmailApproval": "Zezwól na łączenie konta SSO według adresu e-mail",
+  "ssoEmailApprovalHint": "Zatwierdź dopiero po potwierdzeniu, że adres należy do właściciela/właścicielki konta. Dostawca logowania musi również zweryfikować ten sam adres.",
+  "unlinkSso": "Odłącz tożsamość SSO",
+  "unlinkSsoAria": "Odłącz tożsamość SSO dla {{name}}",
+  "unlinkTitle": "Odłączyć tożsamość SSO?",
+  "unlinkBody": "Odłączyć zewnętrzną tożsamość logowania od konta {{name}} i zakończyć jego sesje SSO?",
+  "unlinkBodyNoPassword": "To konto nie ma hasła. Nikt nie będzie mógł się zalogować, dopóki ta osoba ponownie nie zaloguje się przez SSO lub administrator/ka nie ustawi hasła.",
+  "unlinkConfirm": "Odłącz",
+  "unlinkGone": "Ta tożsamość SSO nie jest już połączona. Odświeżamy listę kont.",
+  "unlinkNeedsPassword": "Ustaw hasło przed odłączeniem tego konta.",
   "loadFailed": "Nie udało się wczytać kont",
   "userNotFound": "Nie znaleziono konta.",
   "userGone": "Konto już nie istnieje.",
@@ -19,6 +30,8 @@
   "deleteUndone": "Ta osoba nie będzie już mogła się zalogować; jej pliki katalogu pozostaną.",
   "deleteFailed": "Nie udało się usunąć konta",
   "lastAdminError": "Nie można usunąć ostatniego konta administracyjnego.",
+  "passwordRequiredForAdmin": "Ustaw hasło przed nadaniem roli administratora/administratorki.",
+  "passwordRequiredForMfa": "Ustaw hasło przed włączeniem uwierzytelniania e-mail MFA.",
   "resetTitle": "Zresetować hasło?",
   "resetBody": "Wygenerować nowe hasło dla \"{{name}}\"? Dotychczasowe hasło natychmiast przestanie działać.",
   "resetConfirm": "Zresetuj",
@@ -56,7 +69,8 @@
     "updated": "Zaktualizowano konto",
     "deleted": "Usunięto konto",
     "passwordChanged": "Zmieniono hasło",
-    "featuresSaved": "Zapisano flagi funkcji"
+    "featuresSaved": "Zapisano flagi funkcji",
+    "ssoUnlinked": "Odłączono tożsamość SSO"
   },
   "featuresAction": "Funkcje",
   "featuresAria": "Flagi funkcji dla {{name}}",
@@ -91,6 +105,7 @@
     "bulkFailed_few": "Aktualizacja nie powiodła się dla {{count}} użytkowników",
     "bulkFailed_many": "Aktualizacja nie powiodła się dla {{count}} użytkowników",
     "bulkFailed_other": "Aktualizacja nie powiodła się dla {{count}} użytkownika",
-    "retryFailed": "Ponów dla nieudanych"
+    "retryFailed": "Ponów dla nieudanych",
+    "passwordlessMfaHint": "E-mail MFA pozostaje wyłączone dla kont bez hasła. Najpierw ustaw hasło; zbiorcze włączenie pomija te konta."
   }
 }

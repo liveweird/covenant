@@ -1,8 +1,10 @@
 package ch.nokillswit.plugins
 
 import ch.nokillswit.getOpenTelemetry
+import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
 import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.request.path
 import io.opentelemetry.instrumentation.api.config.IncludeExclude
 import io.opentelemetry.instrumentation.ktor.v3_0.KtorServerTelemetry
 import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender
@@ -27,7 +29,18 @@ fun Application.configureOpenTelemetry() {
             }
             onEnd {
                 attributes.put("end-time", System.currentTimeMillis())
+                if (isSsoCallbackPath(request.path())) {
+                    attributes.put("url.query", "[redacted]")
+                }
             }
         }
     }
+}
+
+/** Include path variants the router may normalize before selecting the callback. */
+internal fun isSsoCallbackPath(path: String): Boolean {
+    if (path == SSO_CALLBACK_PATH) return true
+    if ('%' !in path && "//" !in path && !path.endsWith('/')) return false
+    val decoded = runCatching { path.decodeURLPart() }.getOrNull() ?: return false
+    return decoded.split('/').filter(String::isNotEmpty).joinToString("/", prefix = "/") == SSO_CALLBACK_PATH
 }

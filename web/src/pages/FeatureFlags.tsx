@@ -112,7 +112,9 @@ export default function FeatureFlags() {
         p += 1;
       }
     },
-    isAffected: (u, targetEnabled) => u.disabledFeatures.includes(feature) === targetEnabled,
+    isAffected: (u, targetEnabled) =>
+      u.disabledFeatures.includes(feature) === targetEnabled
+      && !(feature === "MFA" && targetEnabled && u.hasPassword === false),
     applyOne: (row, targetEnabled) =>
       updateUserFeatures(
         row.id,
@@ -152,6 +154,7 @@ export default function FeatureFlags() {
       setError(
         saveErrorMessage(err, t, {
           notFound: "users.userNotFound",
+          conflict: "users.passwordRequiredForMfa",
           failedStatus: "users.featuresFailedStatus",
           failed: "users.featuresFailedNetwork",
         }),
@@ -245,6 +248,13 @@ export default function FeatureFlags() {
           {error}
         </Alert>
       )}
+      {feature === "MFA" && data?.items.some(
+        (user) => user.hasPassword === false && user.disabledFeatures.includes("MFA"),
+      ) && (
+        <Alert color="orange" variant="light">
+          {t("users.featureFlags.passwordlessMfaHint")}
+        </Alert>
+      )}
       {bulk.failed && (
         // The bulk run's partial failure: name every row that failed (their switches kept
         // their old state) and offer a retry over exactly those rows.
@@ -294,8 +304,12 @@ export default function FeatureFlags() {
           {isLoading && !data ? (
             <TableLoadingRow colSpan={columnCount} />
           ) : data && data.items.length > 0 ? (
-            data.items.map((u) => (
-              <Table.Tr key={u.id}>
+            data.items.map((u) => {
+              const passwordRequired = feature === "MFA"
+                && u.hasPassword === false
+                && u.disabledFeatures.includes("MFA");
+              return (
+                <Table.Tr key={u.id}>
                 <Table.Td>
                   {/* The name opens the user's per-user features editor — the row names a
                       user this screen otherwise gives no way into (the Users list links the
@@ -312,12 +326,17 @@ export default function FeatureFlags() {
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm">{u.email}</Text>
+                  {passwordRequired && (
+                    <Text size="xs" c="dimmed">
+                      {t("users.passwordRequiredForMfa")}
+                    </Text>
+                  )}
                 </Table.Td>
                 <Table.Td>
                   <Group justify="center">
                     <Switch
                       checked={!u.disabledFeatures.includes(feature)}
-                      disabled={pendingId === u.id}
+                      disabled={pendingId === u.id || passwordRequired}
                       onChange={() => void toggle(u)}
                       aria-label={t("users.featureFlags.toggleAria", {
                         feature: featureLabel,
@@ -326,8 +345,9 @@ export default function FeatureFlags() {
                     />
                   </Group>
                 </Table.Td>
-              </Table.Tr>
-            ))
+                </Table.Tr>
+              );
+            })
           ) : !isError ? (
             <Table.Tr>
               <Table.Td colSpan={columnCount}>

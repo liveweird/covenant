@@ -36,6 +36,24 @@ npm run test:setup            # stack reuse/start/failure paths preserve service
 files included); `accessibility.spec.ts` is its one registered skip — the parameterized-title
 carve-out in [`scenarios/README.md`](scenarios/README.md).
 
+### Optional Okta sign-in journeys
+
+The SSO suite uses a disposable Compose project and a test-only identity provider. It does
+not require an Okta account. Start it from the repository root with Compose 2.24.4 or newer.
+
+```sh
+docker compose -p covenant-sso -f docker-compose.yaml -f e2e/compose.sso.yaml up -d --build --wait
+cd e2e
+E2E_SSO=1 E2E_BASE_URL=http://localhost:18082 npx playwright test tests/sso.spec.ts
+```
+
+The overlay publishes the application at 18082 and the provider at 18092, on loopback.
+Keep this overlay on a test stack. The stub accepts the email entered on its form and
+issues real test-signed OIDC tokens. The ordinary suite skips these journeys unless
+`E2E_SSO=1` is set. The nightly workflow runs them after the default suite.
+To stop the dedicated stack, run the same Compose command from the
+repository root with `down` in place of `up -d --build --wait`.
+
 ## Parallel execution
 
 The `toadie-usage` journey owns a separate connection and a host-run GraphQL fixture; it never
@@ -107,6 +125,8 @@ the same commit** — this list is the coverage map, the scenario file is the de
 - [`auth.spec.ts`](scenarios/auth.md) — login / logout / invalid credentials / guarded deep link with query and hash;
   explicit sign-out from a non-home protected page returns the next sign-in to the Hierarchy,
   including while server revocation is delayed.
+- [`sso.spec.ts`](scenarios/sso.md) — approved Okta linking, deep-link restoration, provider logout,
+  password fallback and refusal of unknown users with automatic provisioning disabled.
 - [`session-cache.spec.ts`](scenarios/session-cache.md) — automatic sign-out followed by a different
   account keeps the previous account's cached notification count hidden while the new read waits;
   a cross-tab switch also discards a delayed inference result and its open form state.

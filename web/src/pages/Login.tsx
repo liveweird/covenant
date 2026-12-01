@@ -1,19 +1,30 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
-import { Alert, Anchor, Button, Center, PasswordInput, PinInput, Stack, Text, TextInput } from "@mantine/core";
+import { Link as RouterLink, parsePath, useLocation, useNavigate } from "react-router-dom";
+import { Alert, Anchor, Button, Center, Divider, PasswordInput, PinInput, Stack, Text, TextInput } from "@mantine/core";
+import { useQuery } from "@tanstack/react-query";
 import { isEmail, isNotEmpty, useForm } from "@mantine/form";
-import { isMfaChallenge, login, verifyMfa, type MfaChallenge } from "../api/auth";
+import {
+  isMfaChallenge,
+  login,
+  loginOptions,
+  startSsoLogin,
+  takeSsoReturnState,
+  verifyMfa,
+  type MfaChallenge,
+} from "../api/auth";
 import { saveErrorMessage } from "../utils/saveError";
-import { consumeSignedOut, hasPendingSignedOut, notifyAuthChange } from "../auth";
+import { consumeSignedOut, hasPendingSignedOut, internalReturnLocation, notifyAuthChange } from "../auth";
 import AuthCard from "../components/AuthCard";
 import { MAX_EMAIL_LENGTH } from "../utils/userForm";
 
-type LocationState = { from?: { pathname?: string; search?: string; hash?: string } } | null;
+const SSO_ERRORS = ["cancelled", "expired", "failed", "not_allowed"] as const;
+type SsoError = (typeof SSO_ERRORS)[number];
 
-function destination(state: LocationState): string {
-  const from = state?.from;
-  return from?.pathname ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : "/";
+function ssoErrorFromHash(hash: string): SsoError | null {
+  const code = new URLSearchParams(hash.slice(1)).get("sso_error");
+  if (code === null) return null;
+  return SSO_ERRORS.find((known) => known === code) ?? "failed";
 }
 
 export default function Login() {
@@ -31,6 +42,23 @@ export default function Login() {
   // Email MFA: non-null switches the card to the code-entry step.
   const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   const [code, setCode] = useState("");
+  const [ssoError, setSsoError] = useState<SsoError | null>(() => ssoErrorFromHash(location.hash));
+  const options = useQuery({
+    queryKey: ["loginOptions"],
+    queryFn: loginOptions,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const sso = options.data?.sso ?? null;
+
+  useEffect(() => {
+    if (!location.hash.includes("sso_error")) return;
+    const savedReturn = takeSsoReturnState(false);
+    navigate(
+      { pathname: location.pathname, search: location.search },
+      { replace: true, state: location.state ?? { from: parsePath(internalReturnLocation(savedReturn)) } },
+    );
+  }, [location.hash, location.pathname, location.search, location.state, navigate]);
 
   const form = useForm({
     initialValues: { email: "", password: "" },
@@ -41,12 +69,14 @@ export default function Login() {
   });
 
   function finishSignIn() {
+    takeSsoReturnState(true);
     notifyAuthChange();
-    navigate(destination(location.state as LocationState), { replace: true });
+    navigate(internalReturnLocation(location.state), { replace: true });
   }
 
   async function onSubmit(values: { email: string; password: string }) {
     setError(null);
+    setSsoError(null);
     setSignedOut(false);
     setSubmitting(true);
     try {
@@ -138,6 +168,24 @@ export default function Login() {
 
   return (
     <AuthCard title={t("auth.signIn")}>
+      {ssoError && (
+        <Alert color="red" variant="light">
+          {t(`auth.ssoError.${ssoError}`)}
+        </Alert>
+      )}
+      {sso && (
+        <>
+          <Button
+            type="button"
+            variant="default"
+            fullWidth
+            onClick={() => startSsoLogin((location.state as { from?: Location } | null)?.from)}
+          >
+            {t("auth.ssoSignIn", { label: sso.label })}
+          </Button>
+          <Divider label={t("auth.ssoOr")} labelPosition="center" />
+        </>
+      )}
       <form onSubmit={form.onSubmit(onSubmit)} noValidate>
         <Stack>
           <TextInput

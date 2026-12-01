@@ -160,6 +160,140 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalServerError' }
 
+  /api/v1/login/options:
+    get:
+      tags: [auth]
+      operationId: getLoginOptions
+      summary: What the sign-in page may offer besides the password form
+      description: |
+        Public. Always registered, so a deployment with single sign-on disabled
+        (`SSO_ENABLED=false`, the default) answers `{"sso": null}` instead of `404`. With SSO
+        enabled, `sso.label` is the provider name for the "Sign in with ..." button
+        (`SSO_LABEL`, default `Okta`). Never cached (`Cache-Control: no-store`); deliberately
+        outside the SSO rate-limit bucket, since the answer is a constant.
+      security: []
+      responses:
+        '200':
+          description: The sign-in options
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginOptionsResponse'
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /api/v1/login/sso/start:
+    get:
+      tags: [auth]
+      operationId: startSsoLogin
+      summary: Begin an OIDC sign-in (browser navigation)
+      description: |
+        Available when `SSO_ENABLED=true` (otherwise `404`). Open as a top-level browser
+        navigation. It sets the signed, HttpOnly, `SameSite=Lax` attempt cookie
+        (`__Host-covenant_sso`, `Secure`, `Path=/`, no `Domain` in production; `covenant_sso` over
+        plain http in development; ten minutes) and answers `302` to the identity
+        provider's authorization endpoint (authorization code flow with PKCE S256). A failure
+        before the redirect (the provider is unreachable) answers `302` to
+        `/login#sso_error=failed`. Never cached; rate-limited per client IP with the SSO bucket
+        (a throttled start answers `429`).
+      security: []
+      responses:
+        '302':
+          description: Redirect to the identity provider (or to `/login#sso_error=failed`)
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+            Location:
+              schema: { type: string }
+              description: The authorization URL, or the login page's error location
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /api/v1/login/sso/callback:
+    get:
+      tags: [auth]
+      operationId: completeSsoLogin
+      summary: The identity provider's redirect target (browser navigation)
+      description: |
+        Available when `SSO_ENABLED=true` (otherwise `404`). The registered redirect URI.
+        Sign-in outcomes, including a throttled request, return `302`. Success redirects to
+        `/login/sso#code=<one-time code>` (the code travels in the fragment, so it reaches
+        neither server logs nor a Referer), and every failure redirects to
+        `/login#sso_error=<cancelled|expired|failed|not_allowed>`; the precise reason goes to
+        the audit trail only. The attempt cookie is kept on success (the exchange needs it) and
+        cleared on a failure that owns the browser's attempt.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: false
+          description: The authorization code (success redirect from the provider).
+          schema: { type: string }
+        - name: state
+          in: query
+          required: false
+          description: The opaque state echoed by the provider; must match the attempt cookie.
+          schema: { type: string }
+        - name: error
+          in: query
+          required: false
+          description: The provider's error code (for example `access_denied` when the user cancels).
+          schema: { type: string }
+      responses:
+        '302':
+          description: Redirect to `/login/sso#code=...` on success, or to `/login#sso_error=...`
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+            Location:
+              schema: { type: string }
+              description: A relative login-page location
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /api/v1/login/sso/exchange:
+    post:
+      tags: [auth]
+      operationId: exchangeSsoCode
+      summary: Exchange the one-time sign-in code for a JWT pair
+      description: |
+        Available when `SSO_ENABLED=true` (otherwise `404`). The second step of an SSO
+        sign-in: the SPA posts the code it read from the redirect fragment. The code is
+        single-use, expires after 60 seconds and is bound to the browser that started the
+        attempt: the request must carry that attempt's cookie (`__Host-covenant_sso` in
+        production, `covenant_sso` in development). Answers the ordinary `LoginResponse` for eligible
+        active regular users with email MFA disabled. Unknown, expired, replayed and browser-mismatched
+        codes, or an account changed since the callback, return a uniform `401`. Codes longer than
+        43 characters return `400`. Never cached; rate-limited per client IP with the SSO bucket.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SsoExchangeRequest'
+      responses:
+        '200':
+          description: Token issued
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: The deployment cannot admit another SSO session right now
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
   /api/v1/refresh:
     post:
       tags: [auth]
@@ -174,6 +308,7 @@ paths:
         token's credential revision no longer matches the user's current credentials. Password
         changes invalidate earlier refresh tokens even within the same clock second. Legacy
         tokens without a credential revision require a fresh sign-in after upgrading to 0.14.1.
+        SSO refresh tokens additionally require their original SSO session to remain active.
       security: []
       requestBody:
         required: true
@@ -201,7 +336,8 @@ paths:
       summary: Revoke the bearer token (server-side denylist)
       description: |
         Revokes the access token carried in the `Authorization` header. If a `refreshToken` is
-        supplied in the body, it is revoked too. The body is optional.
+        supplied in the body, it is revoked too. The body is optional. For SSO, this also ends
+        the whole local SSO session before offering a provider sign-out URL, when available.
       requestBody:
         required: false
         content:
@@ -210,6 +346,14 @@ paths:
               $ref: '#/components/schemas/LogoutRequest'
       responses:
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '200':
+          description: The local SSO session has ended and the browser can end the provider session
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
         '204':
           description: Token revoked
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -223,9 +367,10 @@ paths:
       description: |
         Normally answers `202` for a well-formed request, whether or not an account with that
         email exists (no account enumeration; the actual work happens asynchronously). If the
-        account exists, a new password is generated and emailed first; only after delivery does
+        account has a local password, a new password is generated and emailed first; only after delivery does
         its hash replace the old one (which stops working, and outstanding refresh tokens are
-        invalidated). Throttled per submitted email — one request per interval
+        invalidated). For a passwordless account, an administrator must set the initial local
+        password. Throttled per submitted email — one request per interval
         (default 60 s, `PASSWORD_RESET_MIN_INTERVAL_SECONDS`) — uniformly for existing and
         unknown addresses, and rate-limited per client IP. The in-memory cooldown store admits
         at most `PASSWORD_RESET_MAX_TRACKED` identities (default 10,000). At capacity a new
@@ -375,6 +520,9 @@ paths:
         ADMIN only. The password is deliberately not writable here (it has its own endpoint).
         Demoting the LAST active administrator is a `409` — the management surface must stay
         reachable. An email already used by another active account is also a `409`.
+        An administrator may explicitly approve an email for first-time SSO linking. Changing
+        the address clears its previous approval unless the new address is explicitly approved.
+        A passwordless user must have a password set before being promoted to administrator.
       requestBody:
         required: true
         content:
@@ -426,8 +574,9 @@ paths:
         never feature-gated, so an admin can always find their way back). `MFA` is the one
         inverted-default flag: users start with it in the disabled set, and a set omitting it
         — the empty "re-enable everything" array included — ENABLES the login second factor.
-        The set rides the JWT, so a change takes effect at the target's next token refresh
-        (≤15 min) or login. Audited as `user.features_changed` on an actual change.
+        For password sessions the set refreshes at the next token refresh or login. Enabling
+        email MFA ends SSO sessions and requires the account to have a local password.
+        Audited as `user.features_changed` on an actual change.
       requestBody:
         required: true
         content:
@@ -445,6 +594,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemDetail' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '500': { $ref: '#/components/responses/InternalServerError' }
 
   /api/v1/users/{id}/language:
@@ -481,6 +631,27 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemDetail' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /api/v1/users/{id}/sso:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    delete:
+      tags: [users]
+      operationId: unlinkUserSso
+      summary: Unlink a user's single sign-on identity (ADMIN only)
+      description: |
+        Clears the assigned external identity and revokes existing SSO sessions and pending
+        exchanges. The user's password and roles are preserved. A subsequent eligible sign-in
+        with the same verified email can link the account again. An administrator may also
+        release the identity of a soft-deleted account. The caller cannot unlink themselves.
+      responses:
+        '204': { description: Identity unlinked }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '500': { $ref: '#/components/responses/InternalServerError' }
 
   /api/v1/users/{id}/password:
@@ -3126,6 +3297,11 @@ paths:
         '500': { $ref: '#/components/responses/InternalServerError' }
         '502': { $ref: '#/components/responses/BadGateway' }
 components:
+  headers:
+    NoStore:
+      description: This response must not be stored.
+      schema: { type: string, enum: [no-store] }
+
   securitySchemes:
     bearerAuth:
       type: http
@@ -3382,10 +3558,45 @@ components:
         email: { type: string }
         password: { type: string }
 
+    LoginOptionsResponse:
+      type: object
+      required: [sso]
+      properties:
+        sso:
+          type: object
+          nullable: true
+          required: [label]
+          description: The single sign-on option; null when SSO is disabled on this deployment.
+          properties:
+            label:
+              type: string
+              description: The provider name for the "Sign in with ..." button.
+
+    SsoExchangeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          maxLength: 43
+          description: The one-time code from the `/login/sso#code=` redirect fragment.
+
+    LogoutResponse:
+      type: object
+      required: [endSessionUrl]
+      properties:
+        endSessionUrl:
+          type: string
+          format: uri
+          description: Provider sign-out URL supplied after ending the local SSO session.
+
     LoginResponse:
       type: object
       required: [token, expiresAt, refreshToken, refreshExpiresAt, userId, roles, disabledFeatures, language]
       properties:
+        hasPassword:
+          type: boolean
+          description: Whether the signed-in user has a local password. Defaults to true if omitted.
         token:
           type: string
           description: "Short-lived access token; send as the `Authorization: Bearer` value."
@@ -3513,6 +3724,9 @@ components:
       type: object
       required: [name, email, roles]
       properties:
+        ssoEmailLinkAllowed:
+          type: boolean
+          description: Explicit approval for first-time SSO linking by this email. When omitted, retain approval for the same address only.
         name: { type: string, minLength: 1, maxLength: 50 }
         email: { type: string, maxLength: 254 }
         roles:
@@ -3523,6 +3737,15 @@ components:
       type: object
       required: [id, name, email, roles, disabledFeatures, language]
       properties:
+        sso:
+          type: boolean
+          description: Whether this account is linked to an external identity. Visible to the account owner and administrators.
+        hasPassword:
+          type: boolean
+          description: Whether this account has a local password. Visible to the account owner and administrators.
+        ssoEmailLinkAllowed:
+          type: boolean
+          description: Whether the email is approved for first-time linking. Visible to administrators when SSO is enabled.
         id: { type: integer, format: int32, minimum: 0 }
         name: { type: string }
         email: { type: string }
