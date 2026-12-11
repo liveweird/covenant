@@ -86,7 +86,7 @@ test("a follower's bell announces a new version, opens it, and mark-all clears t
     page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/v1/contracts") && r.ok()),
     page.getByRole("button", { name: "Create", exact: true }).click(),
   ]);
-  await expect(page.getByRole("heading", { name: contractName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: contractName, exact: true })).toBeVisible();
   const contractUrl = page.url();
 
   // The follower follows — the button flips and counts them.

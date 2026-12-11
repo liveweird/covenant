@@ -107,7 +107,7 @@ test.describe.serial("the contract core loop", () => {
 
   // A minor version from the first, with a broken $ref: the strict save asks for the waiver.
   await page.getByRole("link", { name: "Back to the contract" }).click();
-  await expect(page.getByRole("heading", { name: contractName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: contractName, exact: true })).toBeVisible();
   contractPath = new URL(page.url()).pathname;
   await page.getByRole("link", { name: "New version", exact: true }).click();
   await expect(page.getByLabel("Version", { exact: true })).toHaveValue("1.0.1");
@@ -143,7 +143,7 @@ test.describe.serial("the contract core loop", () => {
   test("admin publishes the version, reads it in the reader, downloads it and sees the breaking-change gate", async ({ page }) => {
   await login(page);
   await page.goto(contractPath);
-  await expect(page.getByRole("heading", { name: contractName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: contractName, exact: true })).toBeVisible();
 
   // Publish 1.0.0: DRAFT → PROPOSED → ACTIVE locks the text; the download carries the server's file name.
   await page.getByRole("link", { name: "Open version 1.0.0" }).click();
@@ -199,7 +199,7 @@ test.describe.serial("the contract core loop", () => {
   test("admin retires the version and deletes the contract and its registries", async ({ page }) => {
   await login(page);
   await page.goto(contractPath);
-  await expect(page.getByRole("heading", { name: contractName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: contractName, exact: true })).toBeVisible();
 
   // Teardown through the rules: the draft deletes; the contract refuses while 1.0.0 is active.
   await rowOperation(page, "1.1.0", "Delete version 1.1.0");
@@ -250,7 +250,7 @@ test("a regular user reads a contract in the hierarchy and the list but gets no 
     page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/v1/contracts") && r.ok()),
     page.getByRole("button", { name: "Create", exact: true }).click(),
   ]);
-  await expect(page.getByRole("heading", { name: contractName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: contractName, exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "New version", exact: true })).toBeVisible();
 
   await signOut(page);
@@ -260,7 +260,7 @@ test("a regular user reads a contract in the hierarchy and the list but gets no 
   await page.getByLabel("Search", { exact: true }).fill(contractName);
   await expect(page.getByRole("link", { name: `Open contract ${contractName}` })).toBeVisible();
   await page.getByRole("link", { name: `Open contract ${contractName}` }).click();
-  await expect(page.getByRole("heading", { name: contractName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: contractName, exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "New version", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "More actions" }).click();
   await expect(page.getByRole("menuitem", { name: "Export (JSON)" })).toBeVisible();
