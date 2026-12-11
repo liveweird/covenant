@@ -5,7 +5,7 @@
 import { useEffect } from "react";
 import type { CodeEditorProps } from "../components/CodeEditor";
 
-export default function CodeEditorStub({ value, onChange, readOnly, ariaLabel, diagnostics = [], jumpTo, placeholder, onReady }: CodeEditorProps) {
+function CodeEditorStub({ value, onChange, readOnly, ariaLabel, diagnostics = [], jumpTo, placeholder, onReady }: CodeEditorProps) {
   useEffect(() => onReady?.(), [onReady]);
   return (
     <div data-testid="code-editor-stub" data-diagnostics={diagnostics.length} data-jump={jumpTo ? `${jumpTo.line}:${jumpTo.column ?? 1}` : ""}>
