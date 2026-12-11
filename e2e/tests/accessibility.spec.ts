@@ -107,7 +107,7 @@ test.describe("detail pages and overlays", () => {
 
   const versionPath = () => `/contracts/${seeded.contractId}/versions/${seeded.versionId}`;
   const DETAIL_PAGES: { name: string; path: () => string; settled: (page: Page) => Locator }[] = [
-    { name: "the contract page", path: () => `/contracts/${seeded.contractId}`, settled: (p) => p.getByRole("heading", { name: seeded.contractName }) },
+    { name: "the contract page", path: () => `/contracts/${seeded.contractId}`, settled: (p) => p.getByRole("heading", { name: seeded.contractName, exact: true }) },
     { name: "the version page in Source view", path: () => `${versionPath()}?view=source`, settled: (p) => p.getByRole("textbox", { name: "Contract document" }) },
     { name: "the version page in Reader view", path: () => `${versionPath()}?view=reader`, settled: (p) => p.getByRole("region", { name: "Contract reader" }).getByRole("heading", { name: "/pets" }) },
     { name: "the edit-contract page", path: () => `/contracts/${seeded.contractId}/edit`, settled: (p) => p.getByRole("heading", { name: `Edit ${seeded.contractName}` }) },

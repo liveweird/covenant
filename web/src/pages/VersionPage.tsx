@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { Alert, Button, Grid, Group, Paper, Stack, Text, useMantineTheme } from "@mantine/core";
@@ -84,6 +84,9 @@ export default function VersionPage() {
   const [jump, setJump] = useState<JumpRequest | null>(null);
   const [highlight, setHighlight] = useState<{ path: string; nonce: number } | null>(null);
   const { view, setView } = useVersionView(version.data?.lifecycle, editing);
+  const documentSurface = `${id}:${vid}:${view}`;
+  const [readyDocumentSurface, setReadyDocumentSurface] = useState<string | null>(null);
+  const markDocumentReady = useCallback(() => setReadyDocumentSurface(documentSurface), [documentSurface]);
   const [asideOpen, setAsideOpen] = useStoredState("version.aside", true, isBoolean);
   const downloads = useVersionDownload();
   const actions = useVersionActions(id, vid);
@@ -150,7 +153,7 @@ export default function VersionPage() {
     <Grid.Col key="document" span={{ base: 12, lg: mainSpanFor(view, asideOpen) }}>
       <Stack gap="xs">
         {view === "reader" ? (
-          <LazyContractReader contract={data} version={stored} highlight={highlight} />
+          <LazyContractReader contract={data} version={stored} highlight={highlight} onReady={markDocumentReady} />
         ) : (
           <LazyCodeEditor
             value={text}
@@ -160,6 +163,7 @@ export default function VersionPage() {
             diagnostics={diagnostics}
             jumpTo={jump}
             ariaLabel={t("versions.editorAria")}
+            onReady={markDocumentReady}
           />
         )}
         <VersionMetaStrip version={stored} />
@@ -247,6 +251,7 @@ export default function VersionPage() {
         lifecycle={stored.lifecycle}
         contentRevision={stored.contentRevision}
         disabled={editing}
+        documentReady={readyDocumentSurface === documentSurface}
       />
       {editing && (
         <>
