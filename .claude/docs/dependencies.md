@@ -33,8 +33,9 @@ used by cached images and local tools. Compare official release metadata, not ju
   `openapi-typescript` uses the compiler API and declares TypeScript 5. The existing web
   `--legacy-peer-deps` exception permits TypeScript 6; it is not permission to bypass arbitrary
   peer conflicts. In particular, all Mantine packages must use the same release.
-- Match `@types/node` to the Node runtime major. Keep production on an LTS line; newer types can
-  expose APIs missing at runtime even if the build passes.
+- Match `@types/node` to the Node runtime major. Keep production on an LTS line. Pin CI to the
+  same security patch as mise and the Docker images so the runner cannot reuse an older cached
+  patch. [Node 26.15.0 release notes](https://nodejs.org/en/blog/release/v26.15.0/).
 - Upgrade React/React DOM and their type packages together. Upgrade Vitest and
   `@vitest/coverage-v8` together and validate coverage without lowering floors.
 - Preserve the Jackson 2/networknt 2 boundary until the full validator stack can migrate:
@@ -47,7 +48,10 @@ used by cached images and local tools. Compare official release metadata, not ju
   constraints, rather than demanding identical version numbers. The gate also fails when the
   resolved `io.netty` version differs from the one reactor-netty declares in its own pom, so
   lifting `netty` ahead of the reactor-netty line is caught rather than merely discouraged — a
-  single Netty version across the classpath is necessary but not sufficient.
+  single Netty version across the classpath is necessary but not sufficient. The December 2026
+  [Netty security release](https://netty.io/news/2026/12/07/4-2-22-Final.html) has a specific
+  allowance for Reactor Netty 1.3.9 declaring 4.2.20.Final with all Netty modules resolved to
+  4.2.22.Final. Remove the allowance when the pinned Reactor train declares the fixed version.
 - The checker's AsyncAPI and Spectral packages share a mixed Stoplight type graph. Review their
   peer/transitive requirements and real fixture verdicts before changing the direct type major.
 
@@ -82,6 +86,30 @@ and run the full Playwright journeys after cross-stack updates. Preserve the use
 records and clean up only verification-owned data. Existing Dependabot PR checks are evidence
 for their recorded commit only; refresh against current master before merging. A version check
 or npm audit is not a comprehensive JVM/container vulnerability scan.
+
+## Node 26 LTS migration (2026-12-11)
+
+The three npm workspaces, CI jobs, local mise toolchain, SPA/checker build images and the E2E SSO
+stub use Node 26.15.0. Node 26 (Lithium) is an Active LTS line. The 26.15.0 security release
+supersedes the earlier 26.14.0 Dependabot proposals. The Alpine image is pinned to the reviewed
+multi-platform manifest digest
+`sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e`.
+All three workspaces use `@types/node` 26.6.12, matching the runtime major.
+[Node release status](https://nodejs.org/en/about/previous-releases),
+[Node 26.15.0 security release](https://nodejs.org/en/blog/release/v26.15.0), and
+[official Node image tags](https://hub.docker.com/_/node/tags?name=26.15.0-alpine).
+
+## PostgreSQL 18.7 maintenance (2026-12-11)
+
+Compose, Kubernetes and Testcontainers use the exact
+`postgres:18.7-alpine3.24@sha256:ac1095d3d8f13389d89c7e136adc59e9052b550bb5be1cd5f32348e81502a35a`
+multi-platform image. The [PostgreSQL 18.7 release notes](https://www.postgresql.org/docs/18/release-18-7.html)
+permit an in-place update from 18.6 without dump/restore. They call for targeted reindexing only for bare `bpchar` B-tree indexes, potentially
+affected GIN indexes, `gist_trgm_ops` indexes, and TOAST indexes affected by an earlier concurrent
+reindex. Covenant's migrations use none of those index definitions (`CHAR(n)` is explicitly not
+the affected bare `bpchar` type), so this update adds no database migration or blanket reindex.
+Deployments that use PostgreSQL incremental backups must take a new full backup after updating;
+the supplied local Compose and Kubernetes configurations do not configure incremental backups.
 
 ## Vulnerability scan record (2026-09-24)
 

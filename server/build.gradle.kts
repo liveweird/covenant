@@ -21,7 +21,7 @@ buildscript {
             classpath("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.0")
             classpath("org.apache.logging.log4j:log4j-api:2.26.1")
             classpath("org.apache.logging.log4j:log4j-core:2.26.1")
-            classpath("org.codehaus.plexus:plexus-utils:4.2.0")
+            classpath("org.codehaus.plexus:plexus-utils:4.3.0")
             // Guava rides the Ktor plugin's own classpath; keep it above the same advisory floor.
             classpath("com.google.guava:guava:33.8.0-jre")
             // Ktor requests an open commons-lang3 range. Keep regeneration on the reviewed lock version.
@@ -333,11 +333,21 @@ val checkDependencyAlignment = tasks.register("checkDependencyAlignment") {
             .toSortedSet()
         check(declaredNetty.isNotEmpty()) { "reactor-netty declares no io.netty dependency — has its packaging changed?" }
         val resolvedNetty = ids.filter { it.group == "io.netty" }.map { it.version }.toSortedSet()
+        // Netty 4.2.22 fixes GHSA-q5q7-jv2r-2vfm. Reactor Netty's published releases still declare
+        // 4.2.20. Keep this allowance tied to the exact reviewed release and remove it when Reactor
+        // publishes a matching dependency. Mixed Netty families still fail the check above.
+        val reviewedNettySecurityPair = declaredNetty == setOf("4.2.20.Final") &&
+            resolvedNetty == setOf("4.2.22.Final") &&
+            reactorNettyNodes.all { it.moduleVersion?.version == "1.3.9" }
         // A multi-version io.netty is already the family check's finding — do not report it twice.
         val nettyInStep = when {
             resolvedNetty.size != 1 -> emptyList()
             declaredNetty.size > 1 ->
                 listOf("reactor-netty declares io.netty at ${declaredNetty.joinToString()} — expected one version")
+            reviewedNettySecurityPair -> {
+                logger.lifecycle("Netty 4.2.22.Final uses the reviewed security pairing with Reactor Netty 1.3.9")
+                emptyList()
+            }
             resolvedNetty.single() != declaredNetty.single() -> listOf(
                 "io.netty resolved ${resolvedNetty.single()} but " +
                     reactorNettyNodes.joinToString { "${it.id}" } +

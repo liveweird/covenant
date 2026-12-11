@@ -72,7 +72,7 @@ export for the commit back.
   problem-detail errors, Swagger UI at `/openapi` (development mode). Contract validation in the
   JVM: swagger-parser (OpenAPI), networknt JSON Schema validation against the vendored AsyncAPI
   and ODCS schemas, Apache Avro.
-- **Checker sidecar**: Node 24 + TypeScript — [Spectral](https://stoplight.io/open-source/spectral)
+- **Checker sidecar**: Node 26 + TypeScript — [Spectral](https://stoplight.io/open-source/spectral)
   (OpenAPI and AsyncAPI rulesets) and [`@asyncapi/parser`](https://github.com/asyncapi/parser-js),
   on an internal network with no route out.
 - **Frontend**: [Vite](https://vite.dev) + React 19 + TypeScript + [Mantine](https://mantine.dev),
@@ -177,7 +177,7 @@ The Compose checker is isolated and has no host port; a host-run JVM uses the so
 above. If CHECKER_URL is omitted, the server runs with incomplete checks marked
 `CHECKER_UNAVAILABLE`. The full Compose app reaches its own checker internally.
 
-The local JDK and Node runtime are pinned in `mise.toml` (Temurin 21 and Node 24 LTS).
+The local JDK and Node runtime are pinned in `mise.toml` (Temurin 21 and Node 26 LTS).
 Run `mise install` and use `mise exec -- <command>` or activate mise in your shell.
 See [dependency maintenance](.claude/docs/dependencies.md) for compatibility pins,
 automated updates, and runtime verification.

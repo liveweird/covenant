@@ -51,21 +51,23 @@ The 2026-09-22 dependency triage deferred these coordinated major updates. Reche
 compatibility, current PR state and advisory data before scheduling them; the earlier snapshot
 is not a current dependency or security assessment.
 
-- **Node runtime and types:** Runtime PRs
-  [#26](https://github.com/liveweird/covenant/pull/26) and
-  [#28](https://github.com/liveweird/covenant/pull/28), and types PRs
-  [#9](https://github.com/liveweird/covenant/pull/9),
-  [#14](https://github.com/liveweird/covenant/pull/14) and
-  [#16](https://github.com/liveweird/covenant/pull/16), need one tested runtime/type-major
-  migration on an LTS line.
-- **JDK:** [PR #27](https://github.com/liveweird/covenant/pull/27) needs a supported,
-  coordinated toolchain/build/runtime migration.
+- **JDK:** Java 21 remains the supported LTS line. [PR #27](https://github.com/liveweird/covenant/pull/27)
+  proposed Java 24, which has reached end of support. A future major upgrade needs a supported LTS
+  across the compiler, test JVM, builder, and runtime.
+- **PostgreSQL 19:** Dependabot PRs #173 and #174 cross the database storage major. Plan a
+  coordinated dump/restore or `pg_upgrade`, verify
+  Flyway and driver support, rehearse rollback, and update Compose, Kubernetes and Testcontainers
+  together. PostgreSQL 18 remains supported through November 2030 and is pinned to its reviewed
+  18.7 patch in the meantime.
 - **TypeScript 7:** PRs [#4](https://github.com/liveweird/covenant/pull/4),
   [#6](https://github.com/liveweird/covenant/pull/6) and
   [#7](https://github.com/liveweird/covenant/pull/7) need compatible ESLint and
   API-generation tooling, then a three-workspace migration.
-- **networknt 3:** [PR #10](https://github.com/liveweird/covenant/pull/10) crosses the
-  current Jackson 2 validator boundary and needs a coordinated parser/schema migration.
+- **networknt 3:** [PR #126](https://github.com/liveweird/covenant/pull/126) crosses the
+  Jackson 2 validator boundary and needs a coordinated parser/schema migration. Take compatible
+  networknt 2.x patches in the meantime.
+- **Netty and Reactor:** Retire the exact Netty 4.2.22 security-pair allowance after a published
+  Reactor train declares the same fixed Netty release. See [dependency maintenance](.claude/docs/dependencies.md).
 
 The ongoing compatibility rules and maintenance checks are in
 [dependency maintenance](.claude/docs/dependencies.md).

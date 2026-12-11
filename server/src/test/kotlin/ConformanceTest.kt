@@ -148,6 +148,50 @@ class ConformanceTest {
     }
 
     @Test
+    fun `OpenAPI 3-0 - nullable applies through composition but not to a container's child`() {
+        val doc = root(
+            """
+            openapi: 3.0.3
+            info: { title: Nullable, version: "1" }
+            paths:
+              /composed:
+                get:
+                  responses:
+                    "200":
+                      description: ok
+                      content:
+                        application/json:
+                          schema:
+                            nullable: true
+                            allOf:
+                              - type: object
+                                required: [value]
+                                properties: { value: { type: string } }
+              /container:
+                get:
+                  responses:
+                    "200":
+                      description: ok
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            nullable: true
+                            required: [value]
+                            properties: { value: { type: string } }
+            """.trimIndent(),
+        )
+        val schemas = DocumentSchemas.of(ContractType.OPENAPI, doc)
+
+        val composedNull = response(doc, schemas, 200, json, "null", emptyMap(), path = "/composed")
+        assertEquals(emptyList(), composedNull.findings, composedNull.toString())
+
+        val childNull = response(doc, schemas, 200, json, """{"value": null}""", emptyMap(), path = "/container")
+        assertEquals(listOf(Conformance.RESPONSE_SCHEMA_MISMATCH), childNull.findings.map { it.code })
+        assertEquals("/body/value", childNull.findings.single().path)
+    }
+
+    @Test
     fun `AsyncAPI - JSON payloads validate against the message schema, Avro payloads through Avro, other formats are notes`() {
         val doc = root(ContractFixtures.asyncApi3)
         val schemas = DocumentSchemas.of(ContractType.ASYNCAPI, doc)
