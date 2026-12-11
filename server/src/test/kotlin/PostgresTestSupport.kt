@@ -7,7 +7,10 @@ object PostgresTestSupport {
     private val container: PostgreSQLContainer by lazy {
         PostgreSQLContainer(
             DockerImageName
-                .parse("postgres:18.6-alpine@sha256:6c538e7206ea40ff740ef27883529390a690b6ead6ba96b44c67a9f7c638e8fd")
+                .parse(
+                    "postgres:18.7-alpine3.24@" +
+                        "sha256:ac1095d3d8f13389d89c7e136adc59e9052b550bb5be1cd5f32348e81502a35a",
+                )
                 .asCompatibleSubstituteFor("postgres"),
         ).apply {
             withDatabaseName("covenant_test")
