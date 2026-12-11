@@ -33,8 +33,9 @@ used by cached images and local tools. Compare official release metadata, not ju
   `openapi-typescript` uses the compiler API and declares TypeScript 5. The existing web
   `--legacy-peer-deps` exception permits TypeScript 6; it is not permission to bypass arbitrary
   peer conflicts. In particular, all Mantine packages must use the same release.
-- Match `@types/node` to the Node runtime major. Keep production on an LTS line; newer types can
-  expose APIs missing at runtime even if the build passes.
+- Match `@types/node` to the Node runtime major. Keep production on an LTS line. Pin CI to the
+  same security patch as mise and the Docker images so the runner cannot reuse an older cached
+  patch. [Node 26.15.0 release notes](https://nodejs.org/en/blog/release/v26.15.0/).
 - Upgrade React/React DOM and their type packages together. Upgrade Vitest and
   `@vitest/coverage-v8` together and validate coverage without lowering floors.
 - Preserve the Jackson 2/networknt 2 boundary until the full validator stack can migrate:
