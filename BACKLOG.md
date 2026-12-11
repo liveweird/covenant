@@ -58,14 +58,19 @@ is not a current dependency or security assessment.
   [#14](https://github.com/liveweird/covenant/pull/14) and
   [#16](https://github.com/liveweird/covenant/pull/16), need one tested runtime/type-major
   migration on an LTS line.
-- **JDK:** [PR #27](https://github.com/liveweird/covenant/pull/27) needs a supported,
-  coordinated toolchain/build/runtime migration.
+- **JDK:** Java 21 remains the supported LTS line. [PR #27](https://github.com/liveweird/covenant/pull/27)
+  proposed Java 24, which has reached end of support. A future major upgrade needs a supported LTS
+  across the compiler, test JVM, builder, and runtime.
 - **TypeScript 7:** PRs [#4](https://github.com/liveweird/covenant/pull/4),
   [#6](https://github.com/liveweird/covenant/pull/6) and
   [#7](https://github.com/liveweird/covenant/pull/7) need compatible ESLint and
   API-generation tooling, then a three-workspace migration.
-- **networknt 3:** [PR #10](https://github.com/liveweird/covenant/pull/10) crosses the
-  current Jackson 2 validator boundary and needs a coordinated parser/schema migration.
+- **networknt 3:** [PR #126](https://github.com/liveweird/covenant/pull/126) crosses the
+  Jackson 2 validator boundary and needs a coordinated parser/schema migration. Take compatible
+  networknt 2.x patches in the meantime.
+- **Netty and Reactor:** [PR #200](https://github.com/liveweird/covenant/pull/200) proposes Netty
+  4.2.22, while both Reactor Netty 1.3.9 and 1.4.0 declare 4.2.20. Advance to a later Netty release
+  alongside a Reactor train that declares the same version.
 
 The ongoing compatibility rules and maintenance checks are in
 [dependency maintenance](.claude/docs/dependencies.md).
