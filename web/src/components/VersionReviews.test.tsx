@@ -151,12 +151,14 @@ describe("VersionReviews", () => {
       });
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       const user = userEvent.setup();
-      renderWithProviders(<VersionReviews contractId={5} versionId={11} lifecycle="PROPOSED" contentRevision={7} disabled={false} />, {
+      const view = renderWithProviders(<VersionReviews contractId={5} versionId={11} lifecycle="PROPOSED" contentRevision={7} disabled={false} documentReady={false} />, {
         route: "/contracts/5/versions/11#reviews",
         queryClient,
       });
       const latest = await screen.findByRole("button", { name: /Review #41/ });
       expect(latest).toHaveAttribute("aria-expanded", "true");
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      view.rerender(<VersionReviews contractId={5} versionId={11} lifecycle="PROPOSED" contentRevision={7} disabled={false} documentReady />);
       await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" }));
       expect(screen.getByRole("region", { name: "Reviews" }).getAttribute("style")).toContain("scroll-margin-top: calc(48px + var(--mantine-spacing-md))");
 

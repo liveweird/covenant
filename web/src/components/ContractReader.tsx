@@ -1,5 +1,5 @@
 import { Alert, Box, Text } from "@mantine/core";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContractResponse } from "../api/contracts";
 import type { VersionResponse } from "../api/versions";
@@ -23,15 +23,20 @@ export default function ContractReader({
   contract,
   version,
   highlight,
+  onReady,
 }: {
   contract: ContractResponse;
   version: VersionResponse;
   highlight?: { path: string; nonce: number } | null;
+  onReady?: () => void;
 }) {
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
   const model = useVersionModel(contract, version);
   const ready = model.data != null;
+  useLayoutEffect(() => {
+    if (!model.isLoading) onReady?.();
+  }, [model.isLoading, onReady]);
   useEffect(() => {
     if (!highlight || !ready || !root.current) return;
     const el = findPointerElement(root.current, highlight.path);

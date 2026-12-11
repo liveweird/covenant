@@ -27,6 +27,8 @@ export type CodeEditorProps = {
   placeholder?: string;
   minHeight?: number;
   maxHeight?: number | string;
+  /** Called after CodeMirror has mounted and established the document's layout. */
+  onReady?: () => void;
 };
 
 /**
@@ -47,6 +49,7 @@ export default function CodeEditor({
   placeholder: placeholderText,
   minHeight = 320,
   maxHeight = "70vh",
+  onReady,
 }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -96,6 +99,10 @@ export default function CodeEditor({
     // Mount once: every later prop change is applied through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the initial state is read once; updates dispatch transactions
   }, []);
+
+  useEffect(() => {
+    if (view.current) onReady?.();
+  }, [onReady]);
 
   useEffect(() => {
     const v = view.current;

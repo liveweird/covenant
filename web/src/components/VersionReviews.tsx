@@ -27,12 +27,15 @@ export default function VersionReviews({
   lifecycle,
   contentRevision,
   disabled,
+  documentReady = true,
 }: {
   contractId: number;
   versionId: number;
   lifecycle: Lifecycle;
   contentRevision: number;
   disabled: boolean;
+  /** True once the lazy document above this section has established its final initial layout. */
+  documentReady?: boolean;
 }) {
   const { t } = useTranslation();
   const location = useLocation();
@@ -56,7 +59,7 @@ export default function VersionReviews({
   }, [page, reviews.data]);
 
   useEffect(() => {
-    if (location.hash !== "#reviews" || !reviews.data) return;
+    if (location.hash !== "#reviews" || !reviews.data || !documentReady) return;
     const target = `${location.key}:${contractId}:${versionId}`;
     if (scrolledTarget.current === target) return;
     const frame = requestAnimationFrame(() => {
@@ -66,7 +69,7 @@ export default function VersionReviews({
       scrolledTarget.current = target;
     });
     return () => cancelAnimationFrame(frame);
-  }, [contractId, location.hash, location.key, reviews.data, versionId]);
+  }, [contractId, documentReady, location.hash, location.key, reviews.data, versionId]);
 
   function markStale() {
     setStale(true);
