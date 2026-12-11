@@ -28,7 +28,7 @@ opentelemetry = "1.67.0"
 # Keep the two in step: `:server:checkDependencyAlignment` fails both on a mixed io.netty family and
 # on a SINGLE version that reactor-netty was not built on. 2026-12-11: 4.2.20.Final is reactor-netty
 # 1.3.9's declared Netty, so it moves together with reactor-bom 2025.0.9 below.
-netty = "4.2.20.Final"
+netty = "4.2.22.Final"
 # The SDK line and the instrumentation line MUST pair (instrumentation BOM 2.33.x -> SDK 1.67.0 —
 # read the SDK version off the instrumentation BOM's pom before bumping either; opentelemetry-ktor-3.0
 # 2.33.1-alpha declares opentelemetry-api 1.67.0). The alpha BOM imported in core pins every
