@@ -14,7 +14,7 @@ updates:
       gradle-minor-patch:
         update-types: [minor, patch]
         # These families carry compatibility pins; review their updates independently.
-        exclude-patterns: ["io.opentelemetry:*", "io.opentelemetry.instrumentation:*", "io.netty:*", "io.projectreactor*:*", "org.jetbrains.exposed:*"]
+        exclude-patterns: ["io.opentelemetry:*", "io.opentelemetry.instrumentation:*", "io.opentelemetry.semconv:*", "io.netty:*", "io.projectreactor*:*", "org.jetbrains.exposed:*"]
   - package-ecosystem: npm
     directory: /web
     schedule:
