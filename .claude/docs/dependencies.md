@@ -99,6 +99,18 @@ Sources: [Node release status](https://nodejs.org/en/about/previous-releases),
 [Node 26.15.0 security release](https://nodejs.org/en/blog/release/v26.15.0), and
 [official Node image tags](https://hub.docker.com/_/node/tags?name=26.15.0-alpine).
 
+## PostgreSQL 18.7 maintenance (2026-12-11)
+
+Compose, Kubernetes and Testcontainers use the exact
+`postgres:18.7-alpine3.24@sha256:ac1095d3d8f13389d89c7e136adc59e9052b550bb5be1cd5f32348e81502a35a`
+multi-platform image. The [PostgreSQL 18.7 release notes](https://www.postgresql.org/docs/18/release-18-7.html)
+permit an in-place update from 18.6 without dump/restore. They call for targeted reindexing only for bare `bpchar` B-tree indexes, potentially
+affected GIN indexes, `gist_trgm_ops` indexes, and TOAST indexes affected by an earlier concurrent
+reindex. Covenant's migrations use none of those index definitions (`CHAR(n)` is explicitly not
+the affected bare `bpchar` type), so this update adds no database migration or blanket reindex.
+Deployments that use PostgreSQL incremental backups must take a new full backup after updating;
+the supplied local Compose and Kubernetes configurations do not configure incremental backups.
+
 ## Vulnerability scan record (2026-09-24)
 
 With Node 24.21.0 and npm 11.19.0, `npm audit --json --audit-level=low` reported zero

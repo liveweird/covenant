@@ -54,6 +54,11 @@ is not a current dependency or security assessment.
 - **JDK:** Java 21 remains the supported LTS line. [PR #27](https://github.com/liveweird/covenant/pull/27)
   proposed Java 24, which has reached end of support. A future major upgrade needs a supported LTS
   across the compiler, test JVM, builder, and runtime.
+- **PostgreSQL 19:** Dependabot PRs #173 and #174 cross the database storage major. Plan a
+  coordinated dump/restore or `pg_upgrade`, verify
+  Flyway and driver support, rehearse rollback, and update Compose, Kubernetes and Testcontainers
+  together. PostgreSQL 18 remains supported through November 2030 and is pinned to its reviewed
+  18.7 patch in the meantime.
 - **TypeScript 7:** PRs [#4](https://github.com/liveweird/covenant/pull/4),
   [#6](https://github.com/liveweird/covenant/pull/6) and
   [#7](https://github.com/liveweird/covenant/pull/7) need compatible ESLint and
