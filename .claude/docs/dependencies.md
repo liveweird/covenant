@@ -90,13 +90,12 @@ or npm audit is not a comprehensive JVM/container vulnerability scan.
 ## Node 26 LTS migration (2026-12-11)
 
 The three npm workspaces, CI jobs, local mise toolchain, SPA/checker build images and the E2E SSO
-stub use Node 26.15.0. Node 26 (Lithium) is an Active LTS line; 26.15.0 is a security release, so
-it supersedes the earlier 26.14.0 Dependabot proposals. The Alpine image is pinned to the reviewed
+stub use Node 26.15.0. Node 26 (Lithium) is an Active LTS line. The 26.15.0 security release
+supersedes the earlier 26.14.0 Dependabot proposals. The Alpine image is pinned to the reviewed
 multi-platform manifest digest
 `sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e`.
 All three workspaces use `@types/node` 26.6.12, matching the runtime major.
-
-Sources: [Node release status](https://nodejs.org/en/about/previous-releases),
+[Node release status](https://nodejs.org/en/about/previous-releases),
 [Node 26.15.0 security release](https://nodejs.org/en/blog/release/v26.15.0), and
 [official Node image tags](https://hub.docker.com/_/node/tags?name=26.15.0-alpine).
 
