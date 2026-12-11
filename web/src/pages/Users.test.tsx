@@ -23,7 +23,7 @@ function deferred<T>() {
 
 const SEED_USERS = [
   { id: 1, name: "Alice Admin", email: "alice@example.com", roles: ["ADMIN"] },
-  { id: 2, name: "Bob Basic", email: "bob@example.com", roles: [] },
+  { id: 2, name: "Bob Basic", email: "bob@example.com", roles: [], sso: true, hasPassword: false },
 ];
 
 function usersPage(items: typeof SEED_USERS, total = items.length) {
@@ -111,6 +111,29 @@ describe("Users page", () => {
     await user.click(screen.getByRole("button", { name: "Operations for Bob Basic" }));
     expect(await screen.findByRole("menuitem", { name: "Delete Bob Basic" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Reset password for Bob Basic" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Unlink SSO identity for Bob Basic" })).toBeInTheDocument();
+  });
+
+  test("an SSO row can be unlinked after a passwordless warning", async () => {
+    mockFetch.mockImplementation((url: string, init?: RequestInit) => {
+      if (url === "/api/v1/users/2/sso" && init?.method === "DELETE") {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (url.startsWith("/api/v1/users?")) return Promise.resolve(usersPage(SEED_USERS));
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Bob Basic");
+    expect(screen.getByText("SSO")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Operations for Bob Basic" }));
+    await user.click(screen.getByRole("menuitem", { name: "Unlink SSO identity for Bob Basic" }));
+    expect(screen.getByText(/This account has no password/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Unlink" }));
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledWith(
+      "/api/v1/users/2/sso",
+      expect.objectContaining({ method: "DELETE" }),
+    ));
   });
 
   test("the role filter refetches with role=", async () => {

@@ -29,11 +29,16 @@ function renderEdit(route = "/users/7/edit") {
   );
 }
 
-function mockGetAndPut(mockFetch: FetchMock, putStatus = 204, putBody: unknown = null) {
+function mockGetAndPut(
+  mockFetch: FetchMock,
+  putStatus = 204,
+  putBody: unknown = null,
+  storedUser: typeof STORED_USER & { hasPassword?: boolean } = STORED_USER,
+) {
   mockFetch.mockImplementation((url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method === "GET" && url === "/api/v1/users/7") {
-      return Promise.resolve(jsonResponse(200, STORED_USER));
+      return Promise.resolve(jsonResponse(200, storedUser));
     }
     if (method === "PUT" && url === "/api/v1/users/7/language") {
       return Promise.resolve(new Response(null, { status: 204 }));
@@ -114,6 +119,37 @@ describe("EditUser page", () => {
     expect(JSON.parse((langCall![1] as RequestInit).body as string)).toEqual({ language: "pl" });
   });
 
+  test("an administrator explicitly approves the current email for first SSO linking", async () => {
+    mockFetch.mockImplementation((url: string, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "GET" && url === "/api/v1/users/7") {
+        return Promise.resolve(jsonResponse(200, { ...STORED_USER, ssoEmailLinkAllowed: false }));
+      }
+      if (init?.method === "PUT" && url === "/api/v1/users/7") {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    const user = userEvent.setup();
+    renderEdit();
+    const approval = await screen.findByRole("checkbox", { name: /Allow single sign-on to link by email/ });
+    await user.click(approval);
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+    const putCall = await waitFor(() => {
+      const call = mockFetch.mock.calls.find(
+        ([url, init]) => url === "/api/v1/users/7" && (init as RequestInit | undefined)?.method === "PUT",
+      );
+      expect(call).toBeDefined();
+      return call!;
+    });
+    expect(JSON.parse((putCall[1] as RequestInit).body as string)).toEqual({
+      name: "Bob Basic",
+      email: "bob@example.com",
+      roles: [],
+      ssoEmailLinkAllowed: true,
+    });
+  });
+
   test("a last-administrator 409 shows its dedicated message", async () => {
     mockGetAndPut(mockFetch, 409, {
       title: "Conflict",
@@ -129,6 +165,22 @@ describe("EditUser page", () => {
 
     expect(await screen.findByText(/last administrator cannot be removed/i)).toBeInTheDocument();
     expect(screen.queryByTestId("probe")).not.toBeInTheDocument();
+  });
+
+  test("a passwordless administrator grant 409 asks for a password instead of claiming last admin", async () => {
+    mockGetAndPut(mockFetch, 409, {
+      title: "Conflict",
+      status: 409,
+      detail: "Set a password before granting the administrator role",
+    }, { ...STORED_USER, hasPassword: false });
+    const user = userEvent.setup();
+    renderEdit();
+
+    await user.click(await screen.findByRole("checkbox", { name: /administrator/i }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+    expect(await screen.findByText(/set a password before granting/i)).toBeInTheDocument();
+    expect(screen.queryByText(/last administrator cannot be removed/i)).not.toBeInTheDocument();
   });
 
   test("a plain 409 reads as email-in-use", async () => {

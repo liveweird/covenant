@@ -27,6 +27,17 @@
 - `contract.subscribed` / `contract.unsubscribed` (byUserId/contractId) and `notification.deleted` (byUserId/notificationId) — following and the one destructive notification action; seen/unseen/seen-all are view state and deliberately unaudited (Toadie's drag-PUT exception),
 - `authz.denied` (every 403, from the `ForbiddenException` handler in `plugins/ErrorHandling.kt`, with method/path/byUserId/detail).
 
+**OIDC sign-in.** `login.sso_success` records the account ID and whether the identity was
+existing, linked or newly created. `login.sso_failure` records a bounded reason and, when
+available, the affected account or provider identity. `user.sso_linked` records the account
+and issuer host. `user.sso_unlinked` records the acting administrator, target account and
+issuer host. Changes to first-link email approval emit `user.sso_email_approval_changed`.
+SSO logout records the local outcome without recording the provider URL.
+`password_reset.sso_only` records a skipped reset for a passwordless account; the HTTP response
+is the same accepted response as for an ordinary request.
+OAuth codes, attempt state, the handoff code, the client secret and provider tokens are omitted
+from audit records. The callback query string is also redacted from tracing.
+
 **Two trails, on purpose.** The `audit(...)` events above are the SECURITY log: structured, field-poor, shipped to a collector/SIEM, covering denials and every mutation. The contract's **change history** (`contract_events`, the `EventLogTable` clone — see `.claude/docs/persistence.md`) is the PRODUCT feature: user-facing, per contract, structural (which version, which lifecycle transition, which owner — never the document text), read back through `GET /api/v1/contracts/{id}/events` (paged, newest first) and rendered in the viewer's language (rendered by the SPA's `components/ContractHistory.tsx` on the contract page — one localized sentence per event, newest first, paged). A THIRD trail joined in milestone 3: the followers' **in-app notifications** (`notifications`, V14) — per-recipient, structural like the history, minted by `contracts/ContractActivity.record` in the same call that appends the event (notifications first, then the event — Lettuce's order). All three are written side by side in the same route handler and none replaces another — a contract mutation extends all of them through that one chokepoint, and a new history-bearing feature should say so here. The inference engine's observe legs (release 0.8.0) join the try-it family in staying audit-only: an observation is not a change to anything (no contract even exists yet, in the new-contract flow), so it reaches the SECURITY trail alone, never `contract_events` and never a notification.
 
 Field-naming convention: the acting caller is `byUserId` everywhere except the auth lifecycle events (`login.*`, `logout`, `refresh.rejected`), where `userId` identifies the account being authenticated.

@@ -88,6 +88,18 @@ services:
       SMTP_STARTTLS: "false"
       MAIL_FROM: covenant@localhost
       MAIL_APP_URL: http://localhost:8082
+      # Optional local OIDC. Supply real client credentials through the operator environment.
+      SSO_ENABLED: "${SSO_ENABLED:-false}"
+      SSO_LABEL: "${SSO_LABEL:-Okta}"
+      SSO_ISSUER: "${SSO_ISSUER:-}"
+      SSO_CLIENT_ID: "${SSO_CLIENT_ID:-}"
+      SSO_CLIENT_SECRET: "${SSO_CLIENT_SECRET:-}"
+      SSO_REDIRECT_URI: "${SSO_REDIRECT_URI:-}"
+      SSO_POST_LOGOUT_REDIRECT_URI: "${SSO_POST_LOGOUT_REDIRECT_URI:-}"
+      SSO_SCOPES: "${SSO_SCOPES:-openid email profile}"
+      SSO_ALLOWED_EMAIL_DOMAINS: "${SSO_ALLOWED_EMAIL_DOMAINS:-}"
+      SSO_AUTO_PROVISION: "${SSO_AUTO_PROVISION:-false}"
+      SSO_SESSION_CAPACITY: "${SSO_SESSION_CAPACITY:-100000}"
       # The checker sidecar above; the shared token is a second fence behind the network.
       CHECKER_URL: http://checker:9090
       CHECKER_TOKEN: "${CHECKER_TOKEN:-dev-only-checker-token}"

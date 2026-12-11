@@ -1,6 +1,9 @@
 package ch.nokillswit.plugins
 
 import ch.nokillswit.audit.audit
+import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
+import ch.nokillswit.auth.sso.SSO_ERROR_FAILED
+import ch.nokillswit.auth.sso.ssoErrorLocation
 import ch.nokillswit.authz.BadGatewayException
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.ForbiddenException
@@ -23,6 +26,7 @@ import io.ktor.server.plugins.PayloadTooLargeException
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.path
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondRedirect
 import io.r2dbc.spi.R2dbcException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -180,6 +184,10 @@ fun Application.configureErrorHandling() {
         // go through TooManyRequestsException below (handled calls are marked and skipped),
         // never a direct respondProblem, or their specific detail would be replaced.
         status(HttpStatusCode.TooManyRequests) { call, status ->
+            if (call.request.path() == SSO_CALLBACK_PATH) {
+                call.respondRedirect(ssoErrorLocation(SSO_ERROR_FAILED))
+                return@status
+            }
             call.respondProblem(status, "Rate limit exceeded — retry later")
         }
         // Routing's wrong-method-on-an-existing-path rejection is a bodiless 405; give it the

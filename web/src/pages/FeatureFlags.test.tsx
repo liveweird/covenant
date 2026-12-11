@@ -42,6 +42,7 @@ type TestUser = {
   email: string;
   roles: "ADMIN"[];
   disabledFeatures: "MFA"[];
+  hasPassword?: boolean;
 };
 
 const ROWS: TestUser[] = [
@@ -109,6 +110,20 @@ describe("FeatureFlags page", () => {
       "href",
       "/users/1/features",
     );
+  });
+
+  test("passwordless rows explain and prevent enabling email MFA", async () => {
+    const rows = [{ ...ROWS[1], hasPassword: false }];
+    mockFetch.mockImplementation((url: string, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "PUT") return Promise.resolve(new Response(null, { status: 204 }));
+      if (url.startsWith("/api/v1/users")) return Promise.resolve(usersPage(rows));
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    renderPage();
+
+    expect(await screen.findByText(/bulk enable skips these accounts/i)).toBeInTheDocument();
+    expect(screen.getByText("Set a password before enabling email MFA.")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Toggle Email MFA for Bob Basic" })).toBeDisabled();
   });
 
   test("toggling one row PUTs its new wholesale set and toasts", async () => {

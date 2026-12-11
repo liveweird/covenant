@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, Navigate, useNavigate, useParams } from "react-router-dom";
-import { Alert, Button, Group, Paper, Stack } from "@mantine/core";
+import { Alert, Button, Checkbox, Group, Paper, Stack } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getUser, setUserLanguage, updateUser } from "../api/users";
@@ -48,6 +48,7 @@ export default function EditUser() {
       email: data.email,
       admin: data.roles.includes("ADMIN"),
       language: asSupportedLanguage(data.language),
+      ssoApprovedEmail: data.ssoEmailLinkAllowed ? data.email.trim().toLowerCase() : null,
     });
   }
 
@@ -61,6 +62,9 @@ export default function EditUser() {
         name: values.name.trim(),
         email: values.email.trim(),
         roles: rolesOf(values),
+        ...(typeof data?.ssoEmailLinkAllowed === "boolean" ? {
+          ssoEmailLinkAllowed: values.ssoApprovedEmail === values.email.trim().toLowerCase(),
+        } : {}),
       });
       // The language rides its own endpoint (V18) — saved only when actually changed,
       // AFTER the main update so a failed save never half-applies.
@@ -75,8 +79,15 @@ export default function EditUser() {
       showSuccessToast(t("users.toast.updated"));
       navigate("/users", { replace: true });
     } catch (err) {
+      const passwordRequiredForAdmin = err instanceof ApiError
+        && err.status === 409
+        && data?.hasPassword === false
+        && values.admin
+        && (err.detail?.toLowerCase().includes("set a password") ?? false);
       setError(
-        isLastAdminConflict(err)
+        passwordRequiredForAdmin
+          ? t("users.passwordRequiredForAdmin")
+          : isLastAdminConflict(err)
           ? t("users.lastAdminError")
           : saveErrorMessage(err, t, {
               notFound: "users.userGone",
@@ -108,6 +119,17 @@ export default function EditUser() {
             <form onSubmit={form.onSubmit(onSubmit)} noValidate>
               <Stack>
                 <UserFormFields form={form} />
+                {typeof data?.ssoEmailLinkAllowed === "boolean" && (
+                  <Checkbox
+                    label={t("users.ssoEmailApproval")}
+                    description={t("users.ssoEmailApprovalHint")}
+                    checked={form.values.ssoApprovedEmail === form.values.email.trim().toLowerCase()}
+                    onChange={(event) => form.setFieldValue(
+                      "ssoApprovedEmail",
+                      event.currentTarget.checked ? form.values.email.trim().toLowerCase() : null,
+                    )}
+                  />
+                )}
                 {error && (
                   <Alert color="red" variant="light">
                     {error}

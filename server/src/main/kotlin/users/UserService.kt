@@ -44,13 +44,20 @@ private val SORTABLE_COLUMNS: Map<String, Column<*>> = mapOf(
 val USER_SORT_FIELDS: Set<String> = SORTABLE_COLUMNS.keys
 
 class UserService(private val database: R2dbcDatabase) {
+    private companion object {
+        const val ADMIN_MUTATION_LOCK = 0x434f5641L
+    }
     object Users : UIntIdTable(), SoftDeletable {
         val name = varchar("name", length = 50)
         // Uniqueness is enforced by a partial unique index (active rows only) in migration V1,
         // so a soft-deleted user frees its email. Exposed table defs are query-only (not DDL),
         // so this column carries no `.uniqueIndex()`.
         val email = varchar("email", length = 254)
-        val passwordHash = varchar("password_hash", length = 255)
+        val passwordHash = varchar("password_hash", length = 255).nullable()
+        val ssoIssuer = varchar("sso_issuer", length = 512).nullable()
+        val ssoSubject = varchar("sso_subject", length = 255).nullable()
+        val ssoVersion = long("sso_version").default(0)
+        val ssoEmailLinkAllowed = bool("sso_email_link_allowed").default(false)
         // Single-column role storage (CHECK in V1); UserRole.USER is the baseline.
         val role = varchar("role", length = 20).default(UserRole.USER.name)
         override val markedAsDeleted = bool("marked_as_deleted").default(false)
@@ -77,6 +84,9 @@ class UserService(private val database: R2dbcDatabase) {
             it[name] = user.name
             it[email] = canonicalEmail(user.email)
             it[passwordHash] = user.passwordHash
+            it[ssoIssuer] = user.ssoIssuer
+            it[ssoSubject] = user.ssoSubject
+            it[ssoEmailLinkAllowed] = user.ssoEmailLinkAllowed
             it[role] = user.role.name
             it[language] = user.language
         }
@@ -109,6 +119,52 @@ class UserService(private val database: R2dbcDatabase) {
             ?.let { it[Users.id].value to it.toUser(featuresOf(it[Users.id].value)) }
     }
 
+    internal suspend fun resolveSsoIdentity(issuer: String, subject: String, email: String): SsoLookup =
+        suspendTransaction(database) {
+            val identity = Users.selectAll().where { (Users.ssoIssuer eq issuer) and (Users.ssoSubject eq subject) }
+                .forUpdate().toList().singleOrNull()
+            if (identity != null) {
+                val id = identity[Users.id].value
+                if (identity[Users.markedAsDeleted]) return@suspendTransaction SsoLookup.Deleted(id)
+                return@suspendTransaction if (identity.toUser(featuresOf(id)).ssoAllowed) {
+                    SsoLookup.Existing(id, identity[Users.ssoVersion])
+                } else SsoLookup.LinkRefused
+            }
+            val account = Users.selectAll().where { (Users.email eq canonicalEmail(email)) and Users.active() }
+                .forUpdate().toList().singleOrNull() ?: return@suspendTransaction SsoLookup.Unknown
+            val id = account[Users.id].value
+            if (account[Users.role] != UserRole.USER.name ||
+                Feature.MFA !in featuresOf(id)) return@suspendTransaction SsoLookup.LinkRefused
+            if (account[Users.ssoIssuer] != null) {
+                return@suspendTransaction if (
+                    account[Users.ssoIssuer] == issuer && account[Users.ssoSubject] == subject
+                ) SsoLookup.Existing(id, account[Users.ssoVersion])
+                else SsoLookup.SubjectConflict
+            }
+            if (!account[Users.ssoEmailLinkAllowed]) return@suspendTransaction SsoLookup.EmailApprovalRequired
+            Users.update({ Users.id eq id }) {
+                it[ssoIssuer] = issuer
+                it[ssoSubject] = subject
+            }
+            SsoLookup.Linked(id, account[Users.ssoVersion])
+        }
+
+    internal suspend fun unlinkSso(id: UInt): UnlinkedSsoIdentity? = suspendTransaction(database) {
+        val row = Users.selectAll().where { Users.id eq id }.forUpdate().toList().singleOrNull()
+            ?: return@suspendTransaction null
+        val issuer = row[Users.ssoIssuer] ?: return@suspendTransaction null
+        if (row[Users.passwordHash] == null &&
+            (row[Users.role] == UserRole.ADMIN.name || Feature.MFA !in featuresOf(id))) {
+            throw SsoUnlinkNeedsPasswordException()
+        }
+        Users.update({ Users.id eq id }) {
+            it[ssoIssuer] = null
+            it[ssoSubject] = null
+            it[ssoVersion] = row[ssoVersion] + 1
+        }
+        UnlinkedSsoIdentity(issuer, row[Users.markedAsDeleted])
+    }
+
     // The plaintext rules (min length, bcrypt byte ceiling) are route-side by necessity:
     // only the bcrypt hash ever reaches the service.
     suspend fun updatePassword(id: UInt, passwordHash: String): Int = suspendTransaction(database) {
@@ -118,6 +174,7 @@ class UserService(private val database: R2dbcDatabase) {
             // password with the old credential generation (or vice versa).
             it[passwordChangedAt] = System.currentTimeMillis()
             it[credentialRevision] = Users.credentialRevision + 1
+            it.update(ssoVersion, ssoVersion + 1L)
         }
     }
 
@@ -157,9 +214,12 @@ class UserService(private val database: R2dbcDatabase) {
     suspend fun setDisabledFeatures(id: UInt, features: Set<Feature>): Int = suspendTransaction(database) {
         val exists = Users.select(Users.id)
             .where { (Users.id eq id) and Users.active() }
+            .forUpdate()
             .toList()
             .isNotEmpty()
         if (!exists) return@suspendTransaction 0
+        val current = featuresOf(id)
+        if (current == features) return@suspendTransaction 1
         UserDisabledFeatures.deleteWhere { UserDisabledFeatures.userId eq id }
         features.forEach { f ->
             UserDisabledFeatures.insert {
@@ -167,6 +227,7 @@ class UserService(private val database: R2dbcDatabase) {
                 it[feature] = f.name
             }
         }
+        Users.update({ Users.id eq id }) { it.update(ssoVersion, ssoVersion + 1L) }
         1
     }
 
@@ -180,18 +241,28 @@ class UserService(private val database: R2dbcDatabase) {
      * cannot both observe "two admins left" and demote both — the read-then-count-then-update
      * split across separate transactions was a TOCTOU.
      */
-    suspend fun updateGuarded(id: UInt, name: String, email: String, role: UserRole): GuardedMutation =
+    suspend fun updateGuarded(
+        id: UInt, name: String, email: String, role: UserRole, ssoEmailLinkAllowed: Boolean? = null,
+    ): GuardedMutation =
         suspendTransaction(database) {
             validateNameAndEmail(name, email) // re-checked service-side so direct callers stay guarded
-            val existingRole = activeRole(id) ?: return@suspendTransaction GuardedMutation.NOT_FOUND
-            if (existingRole == UserRole.ADMIN && role != UserRole.ADMIN && lockedActiveAdminCount() <= 1) {
+            lockAdminMutations()
+            val observedRole = activeRole(id) ?: return@suspendTransaction GuardedMutation.NOT_FOUND
+            if (observedRole == UserRole.ADMIN && role != UserRole.ADMIN && lockedActiveAdminCount() <= 1) {
                 return@suspendTransaction GuardedMutation.LAST_ADMIN
             }
+            val existing = Users.selectAll().where { (Users.id eq id) and Users.active() }
+                .forUpdate().toList().singleOrNull() ?: return@suspendTransaction GuardedMutation.NOT_FOUND
             val rows = Users.update({ (Users.id eq id) and Users.active() }) {
                 it[Users.name] = name
                 // Canonical identity, folded here too (defense-in-depth like findWithIdByEmail).
                 it[Users.email] = canonicalEmail(email)
                 it[Users.role] = role.name
+                val emailChanged = canonicalEmail(email) != existing[Users.email]
+                if (emailChanged || ssoEmailLinkAllowed != null) {
+                    it[Users.ssoEmailLinkAllowed] = ssoEmailLinkAllowed ?: false
+                }
+                if (emailChanged || role.name != existing[Users.role]) it.update(ssoVersion, ssoVersion + 1L)
             }
             if (rows == 0) GuardedMutation.NOT_FOUND else GuardedMutation.DONE
         }
@@ -201,12 +272,14 @@ class UserService(private val database: R2dbcDatabase) {
      * blocks login, refresh rejects `user_gone`, the V1 partial index frees the email.
      */
     suspend fun deleteGuarded(id: UInt): GuardedMutation = suspendTransaction(database) {
+        lockAdminMutations()
         val existingRole = activeRole(id) ?: return@suspendTransaction GuardedMutation.NOT_FOUND
         if (existingRole == UserRole.ADMIN && lockedActiveAdminCount() <= 1) {
             return@suspendTransaction GuardedMutation.LAST_ADMIN
         }
         val rows = Users.update({ (Users.id eq id) and Users.active() }) {
             it[markedAsDeleted] = true
+            it.update(ssoVersion, ssoVersion + 1L)
         }
         if (rows == 0) GuardedMutation.NOT_FOUND else GuardedMutation.DONE
     }
@@ -234,6 +307,10 @@ class UserService(private val database: R2dbcDatabase) {
             .toList()
             .size
 
+    private suspend fun R2dbcTransaction.lockAdminMutations() {
+        exec("SELECT pg_advisory_xact_lock(?)", listOf(LongColumnType() to ADMIN_MUTATION_LOCK))
+    }
+
     private fun buildPredicate(filter: UserListFilter): Op<Boolean> {
         var op: Op<Boolean> = Op.TRUE
         filter.name?.takeIf { it.isNotBlank() }?.let { op = op and (Users.name.containsNormalized(it)) }
@@ -260,6 +337,7 @@ class UserService(private val database: R2dbcDatabase) {
                 it[passwordHash] = newHash
                 it[passwordChangedAt] = System.currentTimeMillis()
                 it[credentialRevision] = Users.credentialRevision + 1
+                it.update(ssoVersion, ssoVersion + 1L)
             }
         }
 
@@ -291,5 +369,9 @@ class UserService(private val database: R2dbcDatabase) {
         passwordChangedAt = this[Users.passwordChangedAt],
         credentialRevision = this[Users.credentialRevision],
         language = this[Users.language],
+        ssoIssuer = this[Users.ssoIssuer],
+        ssoSubject = this[Users.ssoSubject],
+        ssoVersion = this[Users.ssoVersion],
+        ssoEmailLinkAllowed = this[Users.ssoEmailLinkAllowed],
     )
 }

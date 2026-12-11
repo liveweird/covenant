@@ -20,9 +20,13 @@ export type UserFormValues = {
   admin: boolean;
   /** The ONE synced per-user language (V18) — its own endpoint on edit, POST field on create. */
   language: SupportedLanguage;
+  /** Canonical address approved for first-time SSO matching; edit-only UI state. */
+  ssoApprovedEmail?: string | null;
 };
 
-export const EMPTY_USER_FORM: UserFormValues = { name: "", email: "", admin: false, language: "en" };
+export const EMPTY_USER_FORM: UserFormValues = {
+  name: "", email: "", admin: false, language: "en",
+};
 
 /** Validation rules shared by the create and edit user pages (mirrors the server's checks). */
 export function userFormValidation(t: TFunction) {

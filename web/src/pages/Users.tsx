@@ -3,7 +3,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { Alert, Badge, Button, Group, Menu, Modal, Select, Stack, Table, Text } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { IconKey, IconPencil, IconPlus, IconToggleLeft, IconTrash, IconUsers } from "@tabler/icons-react";
+import { IconKey, IconLinkOff, IconPencil, IconPlus, IconToggleLeft, IconTrash, IconUsers } from "@tabler/icons-react";
 import { deleteUser, listUsers, type UserResponse } from "../api/users";
 import { getUserId } from "../api/session";
 import { useAdmin } from "../auth";
@@ -16,13 +16,16 @@ import PaginationBar from "../components/PaginationBar";
 import RowActionsMenu from "../components/RowActionsMenu";
 import SortHeader from "../components/SortHeader";
 import TableLoadingRow from "../components/TableLoadingRow";
+import TableViewport from "../components/TableViewport";
 import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
 import { usePagedSort } from "../hooks/usePagedSort";
 import { useResetPassword } from "../hooks/useResetPassword";
+import { useUnlinkSso } from "../hooks/useUnlinkSso";
 import { isString, useStoredState } from "../hooks/useStoredState";
 import { loadErrorMessage, saveErrorMessage } from "../utils/saveError";
 import PageHeader from "../components/PageHeader";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
+import ConfirmActionModal from "../components/ConfirmActionModal";
 
 const SORT_FIELDS = ["name", "email"] as const;
 type SortField = (typeof SORT_FIELDS)[number];
@@ -72,6 +75,7 @@ export default function Users() {
 
   // The reset flow: confirm → generate client-side → PUT → the one-time reveal modal.
   const reset = useResetPassword();
+  const unlink = useUnlinkSso();
 
 
   const total = data?.total ?? 0;
@@ -123,118 +127,138 @@ export default function Users() {
         </Alert>
       )}
 
-      <Table>
-        <Table.Thead>
-          <Table.Tr>
-            <SortHeader
-              field="name"
-              label={t("common.field.name")}
-              activeField={sortField}
-              activeDir={sortDir}
-              onToggle={toggleSort}
-            />
-            <SortHeader
-              field="email"
-              label={t("common.field.email")}
-              activeField={sortField}
-              activeDir={sortDir}
-              onToggle={toggleSort}
-            />
-            <Table.Th>{t("common.field.role")}</Table.Th>
-            <Table.Th aria-label={t("common.table.operations")} style={{ width: 1 }} />
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {isLoading && !data ? (
-            <TableLoadingRow colSpan={columnCount} />
-          ) : data && data.items.length > 0 ? (
-            data.items.map((user) => {
-              const self = user.id === currentUserId;
-              return (
-                <Table.Tr key={user.id}>
-                  <Table.Td>
-                    <Group gap={6} wrap="nowrap">
-                      <Text size="sm" fw={500}>
-                        {user.name}
-                      </Text>
-                      {self && (
-                        <Badge size="xs" variant="light">
-                          {t("users.youBadge")}
-                        </Badge>
-                      )}
-                    </Group>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{user.email}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    {user.roles.includes("ADMIN") ? (
-                      <Badge variant="outline" color="gray" size="sm">
-                        {t("common.role.ADMIN")}
-                      </Badge>
-                    ) : (
-                      <Text size="sm" c="dimmed">
-                        —
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td style={{ width: 1 }} ta="right">
-                    <RowActionsMenu label={t("common.table.operationsAria", { name: user.name })}>
-                      <Menu.Item
-                        component={RouterLink}
-                        to={`/users/${user.id}/edit`}
-                        leftSection={<IconPencil size={14} />}
-                        aria-label={t("common.action.editAria", { name: user.name })}
-                      >
-                        {t("common.action.edit")}
-                      </Menu.Item>
-                      <Menu.Item
-                        component={RouterLink}
-                        to={`/users/${user.id}/features`}
-                        leftSection={<IconToggleLeft size={14} />}
-                        aria-label={t("users.featuresAria", { name: user.name })}
-                      >
-                        {t("users.featuresAction")}
-                      </Menu.Item>
-                      {/* Own row: no reset (self-change needs the current password — the
-                          Change password page) and no delete (the server 403s it anyway). */}
-                      {!self && (
-                        <>
-                          <Menu.Divider />
-                          <Menu.Item
-                            leftSection={<IconKey size={14} />}
-                            onClick={() => reset.request(user)}
-                            aria-label={t("users.resetPasswordAria", { name: user.name })}
-                          >
-                            {t("users.resetPassword")}
-                          </Menu.Item>
-                          <Menu.Item
-                            color="red"
-                            leftSection={<IconTrash size={14} />}
-                            onClick={() => deleteConfirm.requestDelete(user)}
-                            aria-label={t("common.action.deleteAria", { name: user.name })}
-                          >
-                            {t("common.action.delete")}
-                          </Menu.Item>
-                        </>
-                      )}
-                    </RowActionsMenu>
-                  </Table.Td>
-                </Table.Tr>
-              );
-            })
-          ) : !isError ? (
+      <TableViewport
+        label={t("users.title")}
+        minWidth={680}
+        empty={!isLoading && !isError && (data?.items.length ?? 0) === 0}
+      >
+        <Table>
+          <Table.Thead>
             <Table.Tr>
-              <Table.Td colSpan={columnCount}>
-                <EmptyState
-                  icon={IconUsers}
-                  label={t("users.noUsers")}
-                />
-              </Table.Td>
+              <SortHeader
+                field="name"
+                label={t("common.field.name")}
+                activeField={sortField}
+                activeDir={sortDir}
+                onToggle={toggleSort}
+              />
+              <SortHeader
+                field="email"
+                label={t("common.field.email")}
+                activeField={sortField}
+                activeDir={sortDir}
+                onToggle={toggleSort}
+              />
+              <Table.Th>{t("common.field.role")}</Table.Th>
+              <Table.Th aria-label={t("common.table.operations")} style={{ width: 1 }} />
             </Table.Tr>
-          ) : null}
-        </Table.Tbody>
-      </Table>
+          </Table.Thead>
+          <Table.Tbody>
+            {isLoading && !data ? (
+              <TableLoadingRow colSpan={columnCount} />
+            ) : data && data.items.length > 0 ? (
+              data.items.map((user) => {
+                const self = user.id === currentUserId;
+                return (
+                  <Table.Tr key={user.id}>
+                    <Table.Td>
+                      <Group gap={6} wrap="nowrap">
+                        <Text size="sm" fw={500}>
+                          {user.name}
+                        </Text>
+                        {self && (
+                          <Badge size="xs" variant="light">
+                            {t("users.youBadge")}
+                          </Badge>
+                        )}
+                        {user.sso && (
+                          <Badge size="xs" variant="outline" color="gray">
+                            {t("users.ssoBadge")}
+                          </Badge>
+                        )}
+                      </Group>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{user.email}</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      {user.roles.includes("ADMIN") ? (
+                        <Badge variant="outline" color="gray" size="sm">
+                          {t("common.role.ADMIN")}
+                        </Badge>
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          —
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td style={{ width: 1 }} ta="right">
+                      <RowActionsMenu label={t("common.table.operationsAria", { name: user.name })}>
+                        <Menu.Item
+                          component={RouterLink}
+                          to={`/users/${user.id}/edit`}
+                          leftSection={<IconPencil size={14} />}
+                          aria-label={t("common.action.editAria", { name: user.name })}
+                        >
+                          {t("common.action.edit")}
+                        </Menu.Item>
+                        <Menu.Item
+                          component={RouterLink}
+                          to={`/users/${user.id}/features`}
+                          leftSection={<IconToggleLeft size={14} />}
+                          aria-label={t("users.featuresAria", { name: user.name })}
+                        >
+                          {t("users.featuresAction")}
+                        </Menu.Item>
+                        {/* Own row: no reset (self-change needs the current password — the
+                            Change password page) and no delete (the server 403s it anyway). */}
+                        {!self && (
+                          <>
+                            <Menu.Divider />
+                            <Menu.Item
+                              leftSection={<IconKey size={14} />}
+                              onClick={() => reset.request(user)}
+                              aria-label={t("users.resetPasswordAria", { name: user.name })}
+                            >
+                              {t("users.resetPassword")}
+                            </Menu.Item>
+                            {user.sso && (
+                              <Menu.Item
+                                leftSection={<IconLinkOff size={14} />}
+                                onClick={() => unlink.request(user)}
+                                aria-label={t("users.unlinkSsoAria", { name: user.name })}
+                              >
+                                {t("users.unlinkSso")}
+                              </Menu.Item>
+                            )}
+                            <Menu.Item
+                              color="red"
+                              leftSection={<IconTrash size={14} />}
+                              onClick={() => deleteConfirm.requestDelete(user)}
+                              aria-label={t("common.action.deleteAria", { name: user.name })}
+                            >
+                              {t("common.action.delete")}
+                            </Menu.Item>
+                          </>
+                        )}
+                      </RowActionsMenu>
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })
+            ) : !isError ? (
+              <Table.Tr>
+                <Table.Td colSpan={columnCount}>
+                  <EmptyState
+                    icon={IconUsers}
+                    label={t("users.noUsers")}
+                  />
+                </Table.Td>
+              </Table.Tr>
+            ) : null}
+          </Table.Tbody>
+        </Table>
+      </TableViewport>
 
       <PaginationBar
         total={total}
@@ -295,6 +319,23 @@ export default function Users() {
         reveal={reset.revealed}
         title={t("users.resetDoneTitle")}
         onClose={reset.closeReveal}
+      />
+
+      <ConfirmActionModal
+        opened={unlink.target !== null}
+        onClose={unlink.clearTarget}
+        title={t("users.unlinkTitle")}
+        message={
+          <Stack gap="xs">
+            <Text>{t("users.unlinkBody", { name: unlink.target?.name })}</Text>
+            {unlink.target?.hasPassword === false && <Text c="dimmed">{t("users.unlinkBodyNoPassword")}</Text>}
+            {unlink.error && <Alert color="red" variant="light">{unlink.error}</Alert>}
+          </Stack>
+        }
+        cancelLabel={t("common.action.cancel")}
+        confirmLabel={t("users.unlinkConfirm")}
+        onConfirm={() => void unlink.confirm()}
+        loading={unlink.pending}
       />
     </Stack>
   );

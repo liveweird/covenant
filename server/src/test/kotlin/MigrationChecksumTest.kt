@@ -45,6 +45,7 @@ class MigrationChecksumTest {
         "V23__toadie_registry_sync.sql" to -620322693,
         "V24__toadie_declared_adoption.sql" to -1787468587,
         "V25__cap_contract_version_findings.sql" to 1044594409,
+        "V26__user_sso_identity_and_protocol.sql" to -974782344,
     )
 
     @Test

@@ -45,6 +45,8 @@ ch.nokillswit
 │                       PasswordResetThrottle) + token minting + password hashing/generation
 │                       + LoginThrottle + the revoked-token blocklist; login/reset/MFA in-memory
 │                       state has strict configurable capacities and audited 429 saturation paths
+├── auth/sso/           optional Okta/OIDC discovery, token verification, browser-bound exchange,
+│                       account resolution, persisted SSO sessions and provider logout
 ├── users/              the user domain: ADMIN-only management CRUD (/api/v1/users list/create
 │                       + {id} get/put/delete with the self-delete 403 and last-admin 409
 │                       protections) + PUT /api/v1/users/{id}/password + the per-user feature

@@ -6,6 +6,8 @@ import ch.nokillswit.auth.PasswordResetRequest
 import ch.nokillswit.auth.RefreshRequest
 import ch.nokillswit.auth.processPasswordReset
 import ch.nokillswit.infra.mail.Mailer
+import ch.nokillswit.users.Feature
+import ch.nokillswit.users.User
 import ch.nokillswit.users.UserServiceKey
 import io.ktor.server.application.log
 import io.ktor.client.call.body
@@ -29,6 +31,43 @@ import kotlin.test.assertTrue
  * events that the worker emits as completion barriers.
  */
 class PasswordResetTest {
+
+    @Test
+    fun `passwordless SSO account keeps provider-only posture after reset request`() = testApplication {
+        usePostgresTestcontainer()
+        val email = uniqueEmail("reset-sso-only")
+        application.attributes[UserServiceKey].create(
+            User(
+                name = "Provider Only",
+                email = email,
+                passwordHash = null,
+                disabledFeatures = setOf(Feature.MFA),
+                ssoIssuer = "https://issuer.example.test",
+                ssoSubject = "subject-${java.util.UUID.randomUUID()}",
+                ssoEmailLinkAllowed = true,
+            ),
+        )
+        val mail = LogCapture("ch.nokillswit.mail")
+        val auditEvents = LogCapture("ch.nokillswit.audit")
+        try {
+            val response = jsonClient().post("/api/v1/password-reset") {
+                contentType(ContentType.Application.Json)
+                setBody(PasswordResetRequest(email))
+            }
+            assertEquals(HttpStatusCode.Accepted, response.status)
+            assertNotNull(
+                auditEvents.awaitEvent {
+                    it.message == "password_reset.sso_only" && it.hasKeyValue("email", email)
+                },
+                "the provider-only skip should complete behind the uniform 202",
+            )
+            assertNull(mail.events.firstOrNull { "To: $email" in it.formattedMessage })
+            assertNull(application.attributes[UserServiceKey].findWithIdByEmail(email)?.second?.passwordHash)
+        } finally {
+            mail.detach()
+            auditEvents.detach()
+        }
+    }
 
     @Test
     fun `delivery exception messages never reach logs or audit fields`() = testApplication {

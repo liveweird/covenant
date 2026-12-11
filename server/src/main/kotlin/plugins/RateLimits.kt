@@ -16,6 +16,7 @@ object RateLimits {
     const val REFRESH = "refresh"
     const val PASSWORD_RESET = "password-reset"
     const val MFA = "mfa"
+    const val SSO = "sso"
     /**
      * The four try-it POSTs (contracts/tryit/) plus the four inference observe legs
      * (contracts/infer/) — the server calling an environment on user command, either to try a
@@ -46,6 +47,7 @@ object RateLimits {
     )
     internal fun Application.tryLimit() = configuredLimit("security.rateLimit.tryPerMinute", DEFAULT_TRY_PER_MINUTE)
     internal fun mfaLimit() = MFA_PER_MINUTE
+    internal fun Application.ssoLimit() = if (developmentMode) 1000 else 30
 }
 
 /**
@@ -62,6 +64,7 @@ fun Application.configureRateLimits() {
             REFRESH to refreshLimit(),
             PASSWORD_RESET to passwordResetLimit(),
             MFA to mfaLimit(),
+            SSO to ssoLimit(),
             TRY to tryLimit(),
         )
     }

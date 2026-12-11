@@ -11,6 +11,7 @@ import ch.nokillswit.authz.NotFoundException
 import ch.nokillswit.authz.caller
 import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.authz.requireAdmin
+import ch.nokillswit.authz.isAdmin
 import ch.nokillswit.authz.requireSelfOrAdmin
 import ch.nokillswit.infra.db.orVanished
 import ch.nokillswit.infra.paging.optionalBoolean
@@ -31,6 +32,7 @@ import io.ktor.server.resources.get
 import io.ktor.server.resources.href
 import io.ktor.server.resources.post
 import io.ktor.server.resources.put
+import java.net.URI
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -93,6 +95,10 @@ class Users {
         @Serializable
         @Resource("language")
         class Language(val parent: Id)
+
+        @Serializable
+        @Resource("sso")
+        class Sso(val parent: Id)
     }
 }
 
@@ -106,6 +112,7 @@ fun Application.configureUserRoutes() {
             userReadUpdateDelete(userService)
             userPassword(userService)
             userFeaturesAndLanguage(userService)
+            userSso(userService)
         }
     }
 }
@@ -157,6 +164,7 @@ private fun Route.userCreate(userService: UserService) {
             passwordHash = hashPassword(req.password),
             role = role,
             language = req.language ?: DEFAULT_LANGUAGE,
+            ssoEmailLinkAllowed = true,
         )
         val id = userService.create(user)
         audit(
@@ -182,9 +190,10 @@ private fun Route.userReadUpdateDelete(userService: UserService) {
     get<Users.Id> { route ->
         // Guard BEFORE read (the documented users idiom): an unauthorized caller gets a
         // uniform 403 whether or not the id exists.
-        requireSelfOrAdmin(call.caller(), route.id)
+        val caller = call.caller()
+        requireSelfOrAdmin(caller, route.id)
         val user = userService.read(route.id).orNotFound("User")
-        call.respond(HttpStatusCode.OK, user.toResponse(route.id))
+        call.respond(HttpStatusCode.OK, user.toResponse(route.id, showSsoApproval = caller.isAdmin()))
     }
     put<Users.Id> { route ->
         val caller = call.caller()
@@ -196,6 +205,9 @@ private fun Route.userReadUpdateDelete(userService: UserService) {
         validateNameAndEmail(name, email)
         val requestedRole = rolesToStored(req.roles)
         val existing = userService.read(route.id).orNotFound("User")
+        if (existing.passwordHash == null && requestedRole == UserRole.ADMIN) {
+            throw ConflictException("Set a password before granting the administrator role")
+        }
         // Last-admin protection: demoting the final active administrator would lock
         // everyone out of the management surface. The race-proof check runs inside
         // updateGuarded's transaction; this pre-check only exists for the audit read.
@@ -204,13 +216,24 @@ private fun Route.userReadUpdateDelete(userService: UserService) {
         ) {
             throw ConflictException("The last administrator cannot be demoted")
         }
-        when (userService.updateGuarded(route.id, name, email, requestedRole)) {
+        when (userService.updateGuarded(route.id, name, email, requestedRole, req.ssoEmailLinkAllowed)) {
             UserService.GuardedMutation.NOT_FOUND -> throw NotFoundException("User not found")
             UserService.GuardedMutation.LAST_ADMIN ->
                 throw ConflictException("The last administrator cannot be demoted")
             UserService.GuardedMutation.DONE -> Unit
         }
         auditUserUpdated(caller.userId, route.id, existing, name = name, email = email)
+        val resultingApproval = req.ssoEmailLinkAllowed ?: if (email != existing.email) false
+        else existing.ssoEmailLinkAllowed
+        if (resultingApproval != existing.ssoEmailLinkAllowed) {
+            audit(
+                "user.sso_email_approval_changed",
+                "byUserId" to caller.userId.toLong(),
+                "targetUserId" to route.id.toLong(),
+                "allowedFrom" to existing.ssoEmailLinkAllowed,
+                "allowedTo" to resultingApproval,
+            )
+        }
         if (requestedRole != existing.role) {
             audit(
                 "user.roles_changed",
@@ -259,7 +282,9 @@ private fun Route.userPassword(userService: UserService) {
         // so 403 wins over 400 (the convention everywhere else).
         if (caller.userId == route.parent.id) {
             val existing = userService.read(route.parent.id).orNotFound("User")
-            if (req.currentPassword == null || !verifyPassword(req.currentPassword, existing.passwordHash)) {
+            if (req.currentPassword == null || existing.passwordHash == null ||
+                !verifyPassword(req.currentPassword, existing.passwordHash)
+            ) {
                 audit(
                     "password.change_denied",
                     "targetUserId" to route.parent.id.toLong(),
@@ -281,6 +306,25 @@ private fun Route.userPassword(userService: UserService) {
     }
 }
 
+private fun Route.userSso(userService: UserService) {
+    delete<Users.Id.Sso> { route ->
+        val caller = call.caller()
+        requireAdmin(caller)
+        val id = route.parent.id
+        if (caller.userId == id) throw ForbiddenException("You cannot unlink your own single sign-on identity")
+        val unlinked = try {
+            userService.unlinkSso(id)
+        } catch (_: SsoUnlinkNeedsPasswordException) {
+            throw ConflictException("Set a password before unlinking this single sign-on identity")
+        } ?: throw NotFoundException("Single sign-on identity not found")
+        audit(
+            "user.sso_unlinked", "byUserId" to caller.userId.toLong(), "targetUserId" to id.toLong(),
+            "issuerHost" to URI(unlinked.issuer).host, "deleted" to unlinked.deleted,
+        )
+        call.respond(HttpStatusCode.NoContent)
+    }
+}
+
 private fun Route.userFeaturesAndLanguage(userService: UserService) {
     put<Users.Id.Features> { route ->
         val caller = call.caller()
@@ -292,6 +336,9 @@ private fun Route.userFeaturesAndLanguage(userService: UserService) {
         val req = call.receive<UserFeaturesUpdateRequest>()
         val existing = userService.read(route.parent.id).orNotFound("User")
         val requested = req.disabledFeatures.toSet()
+        if (existing.passwordHash == null && Feature.MFA !in requested) {
+            throw ConflictException("Set a password before enabling email MFA")
+        }
         if (userService.setDisabledFeatures(route.parent.id, requested) == 0) {
             throw NotFoundException("User not found")
         }

@@ -11,7 +11,15 @@ import {
   timeoutSignal,
   voidRequest,
 } from "./http";
-import { login, logout, isMfaChallenge, verifyMfa } from "./auth";
+import {
+  login,
+  logout,
+  exchangeSsoCode,
+  isMfaChallenge,
+  startSsoLogin,
+  takeSsoReturnState,
+  verifyMfa,
+} from "./auth";
 import {
   TOKEN_KEY,
   clearSession,
@@ -285,6 +293,23 @@ describe("auth flows", () => {
     expect(getToken()).toBeNull();
   });
 
+  test("an SSO error body cannot surface after another logical session takes over", async () => {
+    const errorBody = deferred<unknown>();
+    fetchMock().mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: () => errorBody.promise,
+    } as Response);
+    const exchange = exchangeSsoCode("one-time-code");
+    await vi.waitFor(() => expect(fetchMock()).toHaveBeenCalledTimes(1));
+    clearSession();
+    errorBody.resolve({ title: "Unauthorized", status: 401 });
+
+    await expect(exchange).rejects.toMatchObject({
+      message: "The browser session changed while sign-in was pending",
+    });
+  });
+
   test("logout revokes server-side and clears the session even when the revoke fails", async () => {
     persistSession(SESSION);
     fetchMock().mockRejectedValueOnce(new Error("offline"));
@@ -311,6 +336,86 @@ describe("auth flows", () => {
 
     expect(getToken()).toBe("access-b");
     expect(getRefreshToken()).toBe("refresh-b");
+  });
+
+  test("logout returns only an http(s) provider URL and never hands one to a newer session", async () => {
+    persistSession(SESSION);
+    fetchMock().mockResolvedValueOnce(jsonResponse(200, { endSessionUrl: "https://idp.example/logout?id_token_hint=x" }));
+    await expect(logout()).resolves.toBe("https://idp.example/logout?id_token_hint=x");
+
+    persistSession(SESSION);
+    fetchMock().mockResolvedValueOnce(jsonResponse(200, { endSessionUrl: "javascript:alert(1)" }));
+    await expect(logout()).resolves.toBeNull();
+
+    const revokeResponse = deferred<Response>();
+    persistSession(SESSION);
+    fetchMock().mockReturnValueOnce(revokeResponse.promise);
+    const pendingLogout = logout();
+    persistSession({ ...SESSION, token: "next-access", refreshToken: "next-refresh" });
+    revokeResponse.resolve(jsonResponse(200, { endSessionUrl: "https://idp.example/logout" }));
+    await expect(pendingLogout).resolves.toBeNull();
+    expect(getToken()).toBe("next-access");
+  });
+
+  test("logout refreshes an SSO session once when its access token has expired", async () => {
+    const refreshToken = `header.${btoa(JSON.stringify({ sid: "provider-session", ssoVersion: 1 }))}.signature`;
+    persistSession({ ...SESSION, refreshToken });
+    fetchMock()
+      .mockResolvedValueOnce(jsonResponse(401, { title: "Unauthorized", status: 401 }))
+      .mockResolvedValueOnce(jsonResponse(200, { token: "fresh-access" }))
+      .mockResolvedValueOnce(jsonResponse(200, { endSessionUrl: "https://idp.example/logout" }));
+
+    await expect(logout()).resolves.toBe("https://idp.example/logout");
+    expect(fetchMock()).toHaveBeenNthCalledWith(2, "/api/v1/refresh", expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ refreshToken }),
+    }));
+    expect(fetchMock()).toHaveBeenNthCalledWith(3, "/api/v1/logout", expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: "Bearer fresh-access" }),
+    }));
+  });
+
+  test("logout stays local when the SSO refresh response has no usable access token", async () => {
+    const refreshToken = `header.${btoa(JSON.stringify({ sid: "provider-session", ssoVersion: 1 }))}.signature`;
+    persistSession({ ...SESSION, refreshToken });
+    fetchMock()
+      .mockResolvedValueOnce(jsonResponse(401, { title: "Unauthorized", status: 401 }))
+      .mockResolvedValueOnce(jsonResponse(200, {}));
+
+    await expect(logout()).resolves.toBeNull();
+    expect(getToken()).toBeNull();
+    expect(fetchMock()).toHaveBeenCalledTimes(2);
+  });
+
+  test("logout stays local when an expired SSO session cannot be refreshed", async () => {
+    const refreshToken = `header.${btoa(JSON.stringify({ sid: "provider-session", ssoVersion: 1 }))}.signature`;
+    persistSession({ ...SESSION, refreshToken });
+    fetchMock()
+      .mockResolvedValueOnce(jsonResponse(401, { title: "Unauthorized", status: 401 }))
+      .mockResolvedValueOnce(jsonResponse(401, { title: "Unauthorized", status: 401 }));
+
+    await expect(logout()).resolves.toBeNull();
+    expect(fetchMock()).toHaveBeenCalledTimes(2);
+  });
+
+  test("logout safely ignores malformed provider and refresh-token data", async () => {
+    persistSession({ ...SESSION, refreshToken: "header.invalid!.signature" });
+    fetchMock().mockResolvedValueOnce(jsonResponse(401, { title: "Unauthorized", status: 401 }));
+    await expect(logout()).resolves.toBeNull();
+    expect(fetchMock()).toHaveBeenCalledTimes(1);
+
+    persistSession(SESSION);
+    fetchMock().mockResolvedValueOnce(jsonResponse(200, { endSessionUrl: "not a URL" }));
+    await expect(logout()).resolves.toBeNull();
+  });
+
+  test("SSO return-state helpers clear an old target and tolerate corrupt storage", () => {
+    sessionStorage.setItem("covenant.sso.returnTo", "old-target");
+    startSsoLogin(null);
+    expect(sessionStorage.getItem("covenant.sso.returnTo")).toBeNull();
+
+    sessionStorage.setItem("covenant.sso.returnTo", "{not-json");
+    expect(takeSsoReturnState(true)).toBeNull();
   });
 
   test("logout without a stored token is a no-op fetch-wise", async () => {

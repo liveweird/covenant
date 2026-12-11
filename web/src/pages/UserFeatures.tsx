@@ -63,6 +63,7 @@ export default function UserFeatures() {
       setError(
         saveErrorMessage(err, t, {
           notFound: "users.userNotFound",
+          conflict: "users.passwordRequiredForMfa",
           failedStatus: "users.featuresFailedStatus",
           failed: "users.featuresFailedNetwork",
         }),
@@ -93,12 +94,18 @@ export default function UserFeatures() {
                   {t("users.featuresHint", { name: data.name, email: data.email })}
                 </Text>
               )}
+              {data?.hasPassword === false && !enabled.MFA && (
+                <Alert color="orange" variant="light">
+                  {t("users.passwordRequiredForMfa")}
+                </Alert>
+              )}
               {FEATURES.map((f) => (
                 <Switch
                   key={f}
                   label={t(`common.feature.${f}`)}
                   description={t(`common.featureHint.${f}`)}
                   checked={enabled[f]}
+                  disabled={f === "MFA" && data?.hasPassword === false && !enabled.MFA}
                   onChange={(e) => {
                     const value = e.currentTarget.checked;
                     setOverrides((prev) => ({ ...prev, [f]: value }));

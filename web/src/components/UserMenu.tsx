@@ -17,7 +17,7 @@ import { IconCheck, IconChevronDown, IconHistory, IconKey, IconLogout } from "@t
 import { logout } from "../api/auth";
 import { getUserId } from "../api/session";
 import { getUser, setUserLanguage } from "../api/users";
-import { flagSignedOut, useAdmin } from "../auth";
+import { flagSignedOut, persistSignedOut, useAdmin } from "../auth";
 import { asSupportedLanguage, NATIVE_LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from "../i18n";
 import { useChangelogUnseen } from "../hooks/useChangelogSeen";
 
@@ -78,7 +78,11 @@ export default function UserMenu() {
     // The explicit navigation commits the cleared session and /login together. Broadcasting the
     // clear here can rerender RequireAuth on the old protected URL and save it as a login return.
     navigate("/login", { replace: true });
-    await revocation;
+    const endSessionUrl = await revocation;
+    if (endSessionUrl) {
+      persistSignedOut();
+      window.location.assign(endSessionUrl);
+    }
   }
 
   return (
@@ -162,9 +166,11 @@ export default function UserMenu() {
           />
         </Box>
         <Menu.Divider />
-        <Menu.Item component={RouterLink} to="/change-password" leftSection={<IconKey size={14} />}>
-          {t("appShell.nav.changePassword")}
-        </Menu.Item>
+        {identity.data?.hasPassword !== false && (
+          <Menu.Item component={RouterLink} to="/change-password" leftSection={<IconKey size={14} />}>
+            {t("appShell.nav.changePassword")}
+          </Menu.Item>
+        )}
         <Menu.Item
           component={RouterLink}
           to="/changelog"
