@@ -60,8 +60,8 @@ is not a current dependency or security assessment.
   migration on an LTS line.
 - **JDK:** [PR #27](https://github.com/liveweird/covenant/pull/27) needs a supported,
   coordinated toolchain/build/runtime migration.
-- **PostgreSQL 19:** Dependabot PRs #173 and #174 cross the database storage major and cannot be
-  merged as independent image-pin changes. Plan a coordinated dump/restore or `pg_upgrade`, verify
+- **PostgreSQL 19:** Dependabot PRs #173 and #174 cross the database storage major. Plan a
+  coordinated dump/restore or `pg_upgrade`, verify
   Flyway and driver support, rehearse rollback, and update Compose, Kubernetes and Testcontainers
   together. PostgreSQL 18 remains supported through November 2030 and is pinned to its reviewed
   18.7 patch in the meantime.
