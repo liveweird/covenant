@@ -42,7 +42,7 @@ Multi-module Gradle build (Kotlin DSL) defined in `settings.gradle.kts` with two
 - **`core`** — Kotlin Multiplatform (JVM target only currently). Shared code consumed by `server`. Holds the OpenTelemetry SDK bootstrap (`getOpenTelemetry(serviceName)`).
 - **`server`** — Kotlin/JVM. The Ktor application. Depends on `core`.
 - **`web/`** — Vite + React + TypeScript SPA that consumes the server's HTTP API.
-- **`checker/`** — Node 24 + TypeScript sidecar wrapping the JavaScript contract tooling (Spectral, `@asyncapi/parser`) behind `POST /check`; the server is its only client.
+- **`checker/`** — Node 26 + TypeScript sidecar wrapping the JavaScript contract tooling (Spectral, `@asyncapi/parser`) behind `POST /check`; the server is its only client.
 - **`e2e/`** — Playwright blackbox suite against the compose stack.
 
 Group is `ch.nokillswit`, version `1.0.0-SNAPSHOT` (set in root `build.gradle.kts`). Dependency versions are centralized in `gradle/libs.versions.toml` (every pin carries its rationale); Ktor itself comes from a separate version catalog (`ktorLibs`) loaded from `io.ktor:ktor-version-catalog` in `settings.gradle.kts`.

@@ -51,13 +51,6 @@ The 2026-09-22 dependency triage deferred these coordinated major updates. Reche
 compatibility, current PR state and advisory data before scheduling them; the earlier snapshot
 is not a current dependency or security assessment.
 
-- **Node runtime and types:** Runtime PRs
-  [#26](https://github.com/liveweird/covenant/pull/26) and
-  [#28](https://github.com/liveweird/covenant/pull/28), and types PRs
-  [#9](https://github.com/liveweird/covenant/pull/9),
-  [#14](https://github.com/liveweird/covenant/pull/14) and
-  [#16](https://github.com/liveweird/covenant/pull/16), need one tested runtime/type-major
-  migration on an LTS line.
 - **JDK:** Java 21 remains the supported LTS line. [PR #27](https://github.com/liveweird/covenant/pull/27)
   proposed Java 24, which has reached end of support. A future major upgrade needs a supported LTS
   across the compiler, test JVM, builder, and runtime.

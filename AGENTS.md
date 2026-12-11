@@ -99,7 +99,7 @@ This is a Kotlin/Gradle backend plus three standalone npm workspaces:
 - `web/` is a standalone Vite + React 19 + TypeScript SPA. Gradle does not build it. Source is
   organized into `pages/`, `components/`, `hooks/`, `utils/`, `api/`, `changelog/`, and bilingual
   resources under `locales/{en,pl}/`.
-- `checker/` is a standalone Node 24 + TypeScript service: Spectral, `@asyncapi/parser`, and
+- `checker/` is a standalone Node 26 + TypeScript service: Spectral, `@asyncapi/parser`, and
   `@asyncapi/diff` behind `POST /check`, reached by the server only, on an internal network
   with no route out. Its HTTP contract is `checker/openapi.yaml`.
 - Backend tests are in `server/src/test/kotlin/`, colocated frontend tests use `*.test.ts(x)`,
