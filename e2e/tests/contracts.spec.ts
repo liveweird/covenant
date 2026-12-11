@@ -28,10 +28,10 @@ async function pickOption(page: Page, label: string, value: string) {
   await page.getByRole("option", { name: value, exact: true }).click();
 }
 
-async function confirmDelete(page: Page, urlPattern: RegExp) {
+async function confirmDelete(page: Page, urlPattern: RegExp, dialogName?: string) {
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "DELETE" && urlPattern.test(r.url()) && r.ok()),
-    page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click(),
+    page.getByRole("dialog", { name: dialogName, exact: true }).getByRole("button", { name: "Delete", exact: true }).click(),
   ]);
 }
 
@@ -203,13 +203,14 @@ test.describe.serial("the contract core loop", () => {
 
   // Teardown through the rules: the draft deletes; the contract refuses while 1.0.0 is active.
   await rowOperation(page, "1.1.0", "Delete version 1.1.0");
-  await confirmDelete(page, /\/versions\/\d+$/);
+  await confirmDelete(page, /\/versions\/\d+$/, "Delete version?");
   await expect(page.getByRole("link", { name: "Open version 1.1.0" })).toHaveCount(0);
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page.getByText(/still has active or deprecated versions/)).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  const deleteContract = page.getByRole("dialog", { name: "Delete contract?", exact: true });
+  await deleteContract.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(deleteContract.getByText(/still has active or deprecated versions/)).toBeVisible();
+  await deleteContract.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("link", { name: "Open version 1.0.0" }).click();
   await page.getByRole("button", { name: "Deprecate" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Deprecate" }).click();
@@ -224,7 +225,7 @@ test.describe.serial("the contract core loop", () => {
   await expect(page.getByRole("heading", { name: contractName, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
-  await confirmDelete(page, /\/api\/v1\/contracts\/\d+$/);
+  await confirmDelete(page, /\/api\/v1\/contracts\/\d+$/, "Delete contract?");
   await expect(page).toHaveURL(/\/contracts$/);
   await deleteRegistryRow(page, "/systems", systemName, /\/api\/v1\/systems\/\d+$/);
   await deleteRegistryRow(page, "/domains", domainName, /\/api\/v1\/domains\/\d+$/);
@@ -278,7 +279,7 @@ test("a regular user reads a contract in the hierarchy and the list but gets no 
   await openFilters(page);
   await page.getByLabel("Search", { exact: true }).fill(contractName);
   await rowOperation(page, contractName, `Delete ${contractName}`);
-  await confirmDelete(page, /\/api\/v1\/contracts\/\d+$/);
+  await confirmDelete(page, /\/api\/v1\/contracts\/\d+$/, "Delete contract?");
   await deleteRegistryRow(page, "/systems", systemName, /\/api\/v1\/systems\/\d+$/);
   await deleteRegistryRow(page, "/domains", domainName, /\/api\/v1\/domains\/\d+$/);
   await deleteRegistryRow(page, "/teams", teamName, /\/api\/v1\/teams\/\d+$/);

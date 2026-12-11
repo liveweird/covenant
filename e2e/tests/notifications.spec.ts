@@ -12,10 +12,10 @@ async function pickOption(page: Page, label: string, value: string) {
   await page.getByRole("option", { name: value, exact: true }).click();
 }
 
-async function confirmDelete(page: Page, urlPattern: RegExp) {
+async function confirmDelete(page: Page, urlPattern: RegExp, dialogName?: string) {
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "DELETE" && urlPattern.test(r.url()) && r.ok()),
-    page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click(),
+    page.getByRole("dialog", { name: dialogName, exact: true }).getByRole("button", { name: "Delete", exact: true }).click(),
   ]);
 }
 
@@ -135,10 +135,10 @@ test("a follower's bell announces a new version, opens it, and mark-all clears t
   await login(page);
   await page.goto(contractUrl);
   await rowOperation(page, "1.0.0", "Delete version 1.0.0");
-  await confirmDelete(page, /\/versions\/\d+$/);
+  await confirmDelete(page, /\/versions\/\d+$/, "Delete version?");
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
-  await confirmDelete(page, /\/api\/v1\/contracts\/\d+$/);
+  await confirmDelete(page, /\/api\/v1\/contracts\/\d+$/, "Delete contract?");
   await deleteRegistryRow(page, "/systems", systemName, /\/api\/v1\/systems\/\d+$/);
   await deleteRegistryRow(page, "/domains", domainName, /\/api\/v1\/domains\/\d+$/);
   await deleteRegistryRow(page, "/teams", teamName, /\/api\/v1\/teams\/\d+$/);
