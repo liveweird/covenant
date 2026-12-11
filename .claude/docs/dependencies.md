@@ -47,7 +47,10 @@ used by cached images and local tools. Compare official release metadata, not ju
   constraints, rather than demanding identical version numbers. The gate also fails when the
   resolved `io.netty` version differs from the one reactor-netty declares in its own pom, so
   lifting `netty` ahead of the reactor-netty line is caught rather than merely discouraged — a
-  single Netty version across the classpath is necessary but not sufficient.
+  single Netty version across the classpath is necessary but not sufficient. The December 2026
+  [Netty security release](https://netty.io/news/2026/12/07/4-2-22-Final.html) has a specific
+  allowance for Reactor Netty 1.3.9 declaring 4.2.20.Final with all Netty modules resolved to
+  4.2.22.Final. Remove the allowance when the pinned Reactor train declares the fixed version.
 - The checker's AsyncAPI and Spectral packages share a mixed Stoplight type graph. Review their
   peer/transitive requirements and real fixture verdicts before changing the direct type major.
 

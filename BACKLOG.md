@@ -68,9 +68,8 @@ is not a current dependency or security assessment.
 - **networknt 3:** [PR #126](https://github.com/liveweird/covenant/pull/126) crosses the
   Jackson 2 validator boundary and needs a coordinated parser/schema migration. Take compatible
   networknt 2.x patches in the meantime.
-- **Netty and Reactor:** [PR #200](https://github.com/liveweird/covenant/pull/200) proposes Netty
-  4.2.22, while both Reactor Netty 1.3.9 and 1.4.0 declare 4.2.20. Advance to a later Netty release
-  alongside a Reactor train that declares the same version.
+- **Netty and Reactor:** Retire the exact Netty 4.2.22 security-pair allowance after a published
+  Reactor train declares the same fixed Netty release. See [dependency maintenance](.claude/docs/dependencies.md).
 
 The ongoing compatibility rules and maintenance checks are in
 [dependency maintenance](.claude/docs/dependencies.md).
