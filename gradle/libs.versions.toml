@@ -38,7 +38,7 @@ netty = "4.2.22.Final"
 opentelemetry-ktor = "2.33.1-alpha"
 # Stable semconv, held deliberately apart from the instrumentation BOM's incubating pin: 2.33.1-alpha
 # pins semconv-incubating 1.44.0-alpha, the same series, so this stays put across the SDK bump.
-opentelemetry-semconv = "1.44.0"
+opentelemetry-semconv = "1.45.0"
 r2dbc-pool = "1.0.2.RELEASE"
 # The Reactor BOM pairs core, pool and Netty versions; the alignment gate checks its constraints.
 # 2025.0.9 pairs reactor-core 3.8.9 / reactor-netty 1.3.9 / reactor-pool 1.2.9, and reactor-netty
