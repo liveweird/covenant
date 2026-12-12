@@ -14,7 +14,7 @@ detekt = "1.23.8"
 # import; the `exists(` call sites are the subquery operator and `contains(` is Kotlin stdlib), so
 # that fix's behaviour change — a client-escaped value now reaching the database with its escaping
 # intact — has no subject here. Re-check that list before adding a SQL-function call site.
-exposed = "1.6.0"
+exposed = "1.6.1"
 flyway = "13.13.0"
 kotlin = "2.5.0"
 kover = "0.9.11"
