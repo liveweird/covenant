@@ -14,12 +14,12 @@ detekt = "1.23.8"
 # import; the `exists(` call sites are the subquery operator and `contains(` is Kotlin stdlib), so
 # that fix's behaviour change — a client-escaped value now reaching the database with its escaping
 # intact — has no subject here. Re-check that list before adding a SQL-function call site.
-exposed = "1.6.0"
+exposed = "1.6.1"
 flyway = "13.13.0"
 kotlin = "2.5.0"
 kover = "0.9.11"
 logback = "1.6.8"
-opentelemetry = "1.67.0"
+opentelemetry = "1.68.0"
 # Netty alignment (2026-09-04, Lettuce): Ktor's engine ships Netty 4.2 while r2dbc-postgresql 1.1.2
 # asks for reactor-netty 1.1.22 (built on 4.1.112) — Gradle lifted the shared modules to 4.2 and left
 # the six DNS/proxy modules only reactor-netty uses at 4.1, a mixed classpath under the driver's
@@ -30,15 +30,15 @@ opentelemetry = "1.67.0"
 # release needs one reviewed exception until Reactor declares it. The gate permits only
 # reactor-netty 1.3.9 declaring 4.2.20.Final with every Netty module resolved to 4.2.22.Final.
 netty = "4.2.22.Final"
-# The SDK line and the instrumentation line MUST pair (instrumentation BOM 2.33.x -> SDK 1.67.0 —
+# The SDK line and the instrumentation line MUST pair (instrumentation BOM 2.34.x -> SDK 1.68.0 —
 # read the SDK version off the instrumentation BOM's pom before bumping either; opentelemetry-ktor-3.0
-# 2.33.1-alpha declares opentelemetry-api 1.67.0). The alpha BOM imported in core pins every
+# 2.34.0-alpha declares opentelemetry-api 1.68.0). The alpha BOM imported in core pins every
 # io.opentelemetry artifact, incubator/alpha ones included, to that pair;
 # `:server:checkDependencyAlignment` fails on drift.
-opentelemetry-ktor = "2.33.1-alpha"
-# Stable semconv, held deliberately apart from the instrumentation BOM's incubating pin: 2.33.1-alpha
-# pins semconv-incubating 1.44.0-alpha, the same series, so this stays put across the SDK bump.
-opentelemetry-semconv = "1.44.0"
+opentelemetry-ktor = "2.34.0-alpha"
+# Stable semconv, held deliberately apart from the instrumentation BOM's incubating pin: 2.34.0-alpha
+# pins semconv-incubating 1.45.0-alpha, the same series.
+opentelemetry-semconv = "1.45.0"
 r2dbc-pool = "1.0.2.RELEASE"
 # The Reactor BOM pairs core, pool and Netty versions; the alignment gate checks its constraints.
 # 2025.0.9 pairs reactor-core 3.8.9 / reactor-netty 1.3.9 / reactor-pool 1.2.9, and reactor-netty
