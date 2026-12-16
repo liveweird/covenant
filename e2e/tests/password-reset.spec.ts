@@ -47,6 +47,11 @@ test("a reset email delivers a working new password and kills the old one", asyn
   await login(page);
   const user = await createUserViaUi(page, "E2E-Reset");
   await signOut(page);
+  const originalSession = await page.request.post("/api/v1/login", {
+    data: { email: user.email, password: user.password },
+  });
+  expect(originalSession.status()).toBe(200);
+  const { refreshToken } = (await originalSession.json()) as { refreshToken: string };
 
   await page.goto("/reset-password");
   await page.getByRole("textbox", { name: "Email" }).fill(user.email);
@@ -73,6 +78,11 @@ test("a reset email delivers a working new password and kills the old one", asyn
     )
     .toBeTruthy();
 
+  // The reset worker delivers the email before writing the new hash. Rejection of the
+  // original refresh token confirms that the credential revision has been committed.
+  await expect.poll(async () => (await page.request.post("/api/v1/refresh", {
+    data: { refreshToken },
+  })).status(), { intervals: [250, 500, 1000], timeout: 8000 }).toBe(401);
   await login(page, user.email, newPassword!);
   await signOut(page);
 

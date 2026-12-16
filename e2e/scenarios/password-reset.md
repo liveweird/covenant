@@ -27,11 +27,12 @@
 unreachable — the email roundtrip cannot be observed on a log-transport dev stack.*
 
 1. The admin creates a throwaway user through the real UI (capturing the one-time revealed
-   password) and signs out.
+   password) and signs out. The test starts a password session for the throwaway user.
 2. A visitor submits the throwaway user's email on the reset form.
    - *Expected*: the neutral confirmation; asynchronously, a "Your new Covenant password"
      email lands in Mailpit carrying a 16-character generated password on its own line.
-3. They sign in with the emailed password.
+3. They wait for the original session’s refresh token to be rejected, then sign in with the
+   emailed password.
    - *Expected*: the session opens — the emailed password works.
 4. They sign out and try the ORIGINAL (creation-time) password.
    - *Expected*: "Invalid email or password" — the reset killed the old password.

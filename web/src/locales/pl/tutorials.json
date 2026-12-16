@@ -133,7 +133,7 @@
     },
     "users": {
       "overview": { "title": "Użytkownicy i użytkowniczki", "body": "Administratorzy/administratorki tworzą konta, edytują tożsamość i role, resetują hasła, zarządzają MFA przez e-mail, odłączają tożsamości SSO oraz otwierają ustawienia funkcji poszczególnych osób." },
-      "credentials": { "title": "Dane dostępowe są pokazywane raz", "body": "Wygenerowane i zresetowane hasła pojawiają się tylko w oknie potwierdzenia. Skopiuj je przed zamknięciem; reset hasła unieważnia aktywne sesje tej osoby." }
+      "credentials": { "title": "Dane dostępowe są pokazywane raz", "body": "Skopiuj wygenerowane hasło przed zamknięciem okna potwierdzenia. Po zmianie hasła istniejące sesje logowania hasłem kończą się przy kolejnej próbie odnowienia." }
     },
     "featureFlags": {
       "overview": { "title": "Flagi funkcji", "body": "Administratorzy/administratorki wybierają funkcję i widzą, czy jest włączona dla każdej osoby. Wyszukiwanie i filtr stanu zawężają listę." },

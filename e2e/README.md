@@ -199,8 +199,8 @@ the same commit** — this list is the coverage map, the scenario file is the de
   via Mailpit (skips itself without it).
 - [`password-reset.spec.ts`](scenarios/password-reset.md) — the forgot-password flow:
   neutral confirmation + per-email throttle for unknown addresses; the full email roundtrip
-  through the compose stack's Mailpit (new password works, old one is dead — skips itself
-  without Mailpit).
+  through the compose stack's Mailpit. The original refresh token stops working when the new
+  password is stored. The test then checks both passwords. The roundtrip skips without Mailpit.
 - [`registries.spec.ts`](scenarios/registries.md) — the Domain → System registries: two domains,
   a system inside one, the holds-systems 409 on delete, the move by editing the domain, cleanup;
   a regular user's read-only pages.
