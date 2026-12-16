@@ -133,7 +133,7 @@
     },
     "users": {
       "overview": { "title": "Users", "body": "Administrators create accounts, edit identity and roles, reset passwords, manage email MFA, unlink SSO identities, and open per-user feature settings." },
-      "credentials": { "title": "Credentials are revealed once", "body": "Generated and reset passwords appear only in the confirmation dialog. Copy them before closing; a password reset invalidates that user's active sessions." }
+      "credentials": { "title": "Credentials are revealed once", "body": "Copy a generated password before closing the confirmation dialog. After a password change, existing password sessions end when they next try to refresh." }
     },
     "featureFlags": {
       "overview": { "title": "Feature flags", "body": "Administrators choose a feature and see whether it is enabled for each user. Search and state filters narrow the list." },
