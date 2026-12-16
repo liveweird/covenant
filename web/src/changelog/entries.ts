@@ -17,6 +17,22 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-16",
+    en: `**Guided tutorials across Covenant.**
+
+- Select the question mark next to Search to start the current page’s guide. Tutorials, Search, Notifications, and the account menu sit together on the right.
+- Open **Account menu → Tutorials** for a quick app tour and guides for all 13 sidebar pages. Administration guides appear for administrators.
+- Explore diagrams for the catalog hierarchy, release lines, reviews, inference, and other workflows. The guides are available in English and Polish and leave your workspace data untouched.
+- The review page scrolls to the discussion once the contract document has loaded. Runtime and dependency updates are also included.`,
+    pl: `**Samouczki w Covenant.**
+
+- Wybierz znak zapytania obok wyszukiwarki, aby otworzyć samouczek bieżącej strony. Samouczki, wyszukiwarka, powiadomienia i menu konta są po prawej stronie nagłówka.
+- Otwórz **Menu konta → Samouczki**, aby przejść krótki samouczek aplikacji lub wybrać przewodnik po jednej z 13 stron menu bocznego. Przewodniki administracyjne widzą administratorki/administratorzy.
+- Diagramy pokazują m.in. hierarchię katalogu, linie wydań, przeglądy i wnioskowanie. Samouczki są dostępne po polsku i angielsku oraz nie zmieniają danych w obszarze roboczym.
+- Po wczytaniu dokumentu na stronie przeglądu widok przewija się do dyskusji. Ta wersja zawiera też aktualizacje środowiska uruchomieniowego i zależności.`,
+  },
+  {
     version: "1.5.0",
     date: "2026-12-01",
     en: `**Optional sign-in with Okta.**

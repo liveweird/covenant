@@ -1,0 +1,148 @@
+{
+  "label": "Tutorials",
+  "quickTour": "Quick app tour",
+  "launch": "How this page works",
+  "progress": "Step {{current}} of {{total}}",
+  "close": "Exit tutorial",
+  "back": "Back",
+  "next": "Next",
+  "done": "Done",
+  "illustrations": {
+    "hierarchy": {
+      "description": "A Payments domain contains the Checkout system, whose API contract has deprecated version 1.8.2 and active version 2.4.0.",
+      "domain": "Domain · Payments",
+      "system": "System · Checkout",
+      "contract": "Contract · Checkout API",
+      "versionOne": "1.8.2 · Deprecated",
+      "versionTwo": "2.4.0 · Active"
+    },
+    "contractFormats": {
+      "description": "Covenant keeps HTTP APIs, event streams, and data views as standard OpenAPI, AsyncAPI, and ODCS documents.",
+      "catalog": "One versioned catalog"
+    },
+    "releaseLines": {
+      "description": "One contract has independently managed 1.x and 2.x release lines, with lifecycle and support states shown separately.",
+      "lineOne": "1.x",
+      "lineTwo": "2.x",
+      "versionOne": "1.9.4",
+      "versionTwo": "2.3.1",
+      "versionThree": "2.4.0",
+      "recommended": "Recommended",
+      "supported": "Supported",
+      "independent": "Independent policy"
+    },
+    "reviewFlow": {
+      "description": "A proposed version's optional review round records discussion, approval, or requested changes without blocking publication.",
+      "proposed": "Proposed version",
+      "optional": "Optional review",
+      "discussion": "Discussion",
+      "approve": "Approve",
+      "changes": "Changes requested"
+    },
+    "inference": {
+      "description": "HTTP exchanges, event payloads, or database descriptions become an unsaved draft that opens in the ordinary editor.",
+      "http": "HTTP",
+      "messages": "Messages",
+      "database": "Database",
+      "draft": "Generated draft",
+      "unsaved": "Unsaved · review first"
+    },
+    "findings": {
+      "description": "The report groups stored schema, semantic, lint, breaking-change, and system findings by severity.",
+      "error": "Error",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "environments": {
+      "description": "An environment holds an HTTP, Kafka, or PostgreSQL target used by Try it for live checks and Observe for inference samples.",
+      "environment": "Environment",
+      "tryIt": "Try it",
+      "observe": "Observe"
+    },
+    "toadieUsage": {
+      "description": "A Toadie connection maps API or dataset entities and their provider and consumer services to Covenant contracts and usage.",
+      "toadie": "Toadie",
+      "declarations": "Ontology declarations",
+      "mapping": "Connection mapping",
+      "providers": "Providers",
+      "consumers": "Consumers",
+      "unknown": "Runtime version unknown"
+    }
+  },
+  "app": {
+    "welcome": {
+      "title": "Welcome to Covenant",
+      "body": "Covenant is a shared catalog for API, event, and data contracts. This short tour shows how to move through the workspace and find help when you need it."
+    },
+    "navigation": {
+      "title": "Browse the workspace",
+      "body": "The sidebar groups the catalog, registries, and administration. On a phone, use the navigation button to open it. Administrative pages appear only when your role permits them."
+    },
+    "search": {
+      "title": "Find pages and actions",
+      "body": "Open command search to jump directly to a page or run an available action without scanning the sidebar."
+    },
+    "account": {
+      "title": "Your account and help",
+      "body": "Select the question mark left of Search for help with the current page. Use Tutorials in the account menu to browse every guide or replay this tour. The account menu also holds language, theme, and sign-out controls."
+    }
+  },
+  "features": {
+    "hierarchy": {
+      "overview": { "title": "Catalog hierarchy", "body": "Browse the catalog from domains through systems and contracts to their versions. The tree keeps placement and ownership context visible as you move deeper." },
+      "browse": { "title": "Focus the tree", "body": "Use Hide empty to show only branches with matching contracts. Expand the branches you need and open a contract or version directly from the tree." }
+    },
+    "contracts": {
+      "overview": { "title": "Contracts", "body": "This catalog contains OpenAPI HTTP APIs, AsyncAPI event streams, and ODCS data views. Each contract belongs to a system and carries version, lifecycle, owner, and validation information." },
+      "workflow": { "title": "Create, import, or infer", "body": "Create a document in the editor, import an existing standard document, or infer a draft from observed samples. Filters help you find contracts by placement, owner, type, and findings." },
+      "ownership": { "title": "Ownership controls changes", "body": "Everyone with an account can read the catalog. The owning user, members of the owning team, and administrators can edit contracts. Only administrators can transfer ownership." }
+    },
+    "lifecycle": {
+      "overview": { "title": "Lifecycle overview", "body": "Compare support status, deadlines, migration readiness, and cached consumer counts across major release lines. Open the contract to see recommended versions for each line." },
+      "readiness": { "title": "Plan before retirement", "body": "Use Needs attention to find approaching deadlines, incomplete plans, or stale usage data. Review impact brings together the saved migration plan, known consumers, and any configured Toadie adoption declarations. An empty usage view leaves runtime adoption unknown." }
+    },
+    "reviews": {
+      "overview": { "title": "Review inbox", "body": "Find the latest review round for each proposed version. Use Review scope to focus on contracts you own or follow, or browse reviews for all contracts." },
+      "decisions": { "title": "Open the full discussion", "body": "Use attention counts to find decisions awaiting you, requested changes, or outdated rounds. Open the version to read its document and discussion before approving, requesting changes, or commenting." }
+    },
+    "infer": {
+      "overview": { "title": "Infer a contract", "body": "Turn representative HTTP exchanges, event payloads, or database descriptions into a first OpenAPI, AsyncAPI, or ODCS draft." },
+      "sources": { "title": "Paste, upload, or observe", "body": "Paste individual samples, load HTTP exchanges from a HAR file, or observe a configured Environment. Add enough examples to describe the real shapes and variants you expect." },
+      "safety": { "title": "Review before saving", "body": "Inference produces an unsaved preview. Open it in the ordinary editor to review metadata, validation findings, and every generated field before you store a version." }
+    },
+    "errors": {
+      "overview": { "title": "Findings report", "body": "Errors pulls together the findings saved with contract versions across the catalog. It includes schema checks, lint, breaking changes, and system notes such as an unavailable checker." },
+      "triage": { "title": "Triage the affected versions", "body": "Filter by severity, source, contract type, lifecycle, owner, or system. Open the affected version to inspect the document and its complete validation result." }
+    },
+    "domains": {
+      "overview": { "title": "Domains", "body": "Domains are the top-level business or capability areas in the catalog. They group systems and give contracts a stable organizational context." },
+      "management": { "title": "A shared registry", "body": "Everyone can browse domains. Administrators create and maintain them, and may explicitly synchronize linked names and descriptions from Toadie." }
+    },
+    "systems": {
+      "overview": { "title": "Systems", "body": "A system belongs to one domain and contains the contracts it exposes. Filter by domain when you need to narrow the registry." },
+      "management": { "title": "Placement matters", "body": "Administrators maintain systems and their domain placement. A system can also be linked to Toadie metadata, while existing contracts remain local Covenant records." }
+    },
+    "environments": {
+      "overview": { "title": "Environments", "body": "Environments are administrator-curated connection targets for live HTTP, Kafka, and PostgreSQL contract checks." },
+      "targets": { "title": "Choose the protocol target", "body": "Associate an environment with a system and configure the targets it needs. Use Try it on a contract version for live checks, or Observe in Infer to collect samples for a draft." },
+      "security": { "title": "Credentials stay protected", "body": "Only administrators manage environments. Passwords are encrypted at rest and remain write-only; the interface reports whether one is stored without revealing it." }
+    },
+    "teams": {
+      "overview": { "title": "Teams", "body": "Open a team to see its members. To find the contracts it owns, open Contracts and filter by that team under Owner." },
+      "ownership": { "title": "Membership grants contract work", "body": "A team member can change contracts owned by that team. Administrators maintain teams and rosters; imported Toadie team metadata never grants membership or permissions." }
+    },
+    "users": {
+      "overview": { "title": "Users", "body": "Administrators create accounts, edit identity and roles, reset passwords, manage email MFA, unlink SSO identities, and open per-user feature settings." },
+      "credentials": { "title": "Credentials are revealed once", "body": "Generated and reset passwords appear only in the confirmation dialog. Copy them before closing; a password reset invalidates that user's active sessions." }
+    },
+    "featureFlags": {
+      "overview": { "title": "Feature flags", "body": "Administrators choose a feature and see whether it is enabled for each user. Search and state filters narrow the list." },
+      "actions": { "title": "Change one user or a filtered set", "body": "Toggle a single user or apply a bulk change across all matching pages. Check the affected count before confirming. You can retry failed updates." }
+    },
+    "toadie": {
+      "overview": { "title": "Toadie connections", "body": "Connections read API or dataset entities and their provider and consumer relationships from Toadie. Linked contracts show the cached usage and when it was last refreshed." },
+      "mapping": { "title": "Map each ontology explicitly", "body": "Administrators configure credentials and blueprint, relation, registry-sync, and optional adoption mappings. Use separate connections when API and dataset ontologies need different mappings." },
+      "freshness": { "title": "Freshness is part of the result", "body": "Refreshes run asynchronously. Current, stale, disconnected, refreshing, and failed states stay visible, and the last successful usage remains available when a later refresh fails." }
+    }
+  }
+}

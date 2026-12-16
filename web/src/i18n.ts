@@ -26,6 +26,7 @@ import enSystems from "./locales/en/systems.json";
 import enTeams from "./locales/en/teams.json";
 import enToadie from "./locales/en/toadie.json";
 import enTryIt from "./locales/en/tryIt.json";
+import enTutorials from "./locales/en/tutorials.json";
 import enUsers from "./locales/en/users.json";
 import enVersions from "./locales/en/versions.json";
 
@@ -83,6 +84,7 @@ export const en = {
   teams: enTeams,
   toadie: enToadie,
   tryIt: enTryIt,
+  tutorials: enTutorials,
   users: enUsers,
   versions: enVersions,
 };

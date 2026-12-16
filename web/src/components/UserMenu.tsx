@@ -1,3 +1,4 @@
+import { useContext, useRef } from "react";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -13,13 +14,14 @@ import {
   UnstyledButton,
   useMantineColorScheme,
 } from "@mantine/core";
-import { IconCheck, IconChevronDown, IconHistory, IconKey, IconLogout } from "@tabler/icons-react";
+import { IconCheck, IconChevronDown, IconHelpCircle, IconHistory, IconKey, IconLogout } from "@tabler/icons-react";
 import { logout } from "../api/auth";
 import { getUserId } from "../api/session";
 import { getUser, setUserLanguage } from "../api/users";
 import { flagSignedOut, persistSignedOut, useAdmin } from "../auth";
 import { asSupportedLanguage, NATIVE_LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from "../i18n";
 import { useChangelogUnseen } from "../hooks/useChangelogSeen";
+import { TutorialContext } from "../tutorials/context";
 
 const IDENTITY_STALE_MS = 5 * 60_000;
 
@@ -51,6 +53,8 @@ function initials(name: string): string {
 export default function UserMenu() {
   const { t, i18n } = useTranslation();
   const admin = useAdmin();
+  const tutorials = useContext(TutorialContext);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const changelogUnseen = useChangelogUnseen();
@@ -106,6 +110,8 @@ export default function UserMenu() {
               help because axe compares against what is on SCREEN, not what a screen reader gets.
               Without a name there is no visible text and the plain label stands. */}
           <UnstyledButton
+            ref={menuButton}
+            data-tour="user-menu"
             aria-label={name ? t("appShell.userMenu.openFor", { name: `${initials(name)}${name}` }) : t("appShell.userMenu.open")}
             px={4}
             py={2}
@@ -185,6 +191,11 @@ export default function UserMenu() {
         >
           {t("appShell.nav.changelog")}
         </Menu.Item>
+        {tutorials && (
+          <Menu.Item leftSection={<IconHelpCircle size={14} aria-hidden />} onClick={() => tutorials.openLibrary(menuButton.current)}>
+            {t("tutorials.label")}
+          </Menu.Item>
+        )}
         <Menu.Divider />
         <Menu.Item color="red" leftSection={<IconLogout size={14} />} onClick={() => void handleSignOut()}>
           {t("appShell.userMenu.signOut")}

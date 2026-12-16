@@ -68,8 +68,8 @@ tests may be order-dependent); different files run concurrently. That is only so
 from Lettuce, that any new or edited spec must satisfy:
 
 - Each spec's scenario file declares its **Owns** line (exclusive server-side state; "nothing —
-  read-only" when applicable). Today: `auth` and `changelog` (device-local
-  localStorage only) are read-only; `accessibility` owns one API-seeded fixture contract with its
+  read-only" when applicable). Today: `auth` and `tutorials` are read-only; `changelog` owns
+  device-local localStorage only; `accessibility` owns one API-seeded fixture contract with its
   domain/system/team (`e2e-axe-*`); `contracts` owns its throwaway domain/system/team/contract/user
   (`e2e-dom-*`/`e2e-sys-*`/`e2e-team-*`/`e2e-petstore-*`/`e2e-readonly-*`); `release-lines` owns its API-seeded `e2e-lines-*` contract, published versions and registries;
   `lifecycle-overview` owns its API-seeded three-major `e2e-overview-*` DRAFT contract hierarchy;
@@ -133,6 +133,9 @@ the same commit** — this list is the coverage map, the scenario file is the de
 - [`changelog.spec.ts`](scenarios/changelog.md) — the what's-new dot on a fresh device
   leads to the changelog via the version stamp and clears once read (no language switching
   — it runs as the seed admin; see `i18n.spec.ts`).
+- [`tutorials.spec.ts`](scenarios/tutorials.md) — the grouped tutorial library at phone width,
+  replayable four-step app overview, contextual Hierarchy guide and visual aid, header placement,
+  focus restoration, and non-menu fallback. The journey is read-only.
 - [`contracts.spec.ts`](scenarios/contracts.md) — the core loop, as three serial tests on one
   contract: (1) import an OpenAPI document as a contract's first version (name/version prefilled
   from the document) → a minor version with a broken `$ref` stored through Save-anyway → the two

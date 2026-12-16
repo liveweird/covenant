@@ -1,0 +1,191 @@
+.figure {
+  margin: 0;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.flow {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.nested,
+.nestedLevel {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid light-dark(var(--mantine-color-covenant-6), var(--mantine-color-covenant-5));
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-covenant-light);
+}
+
+.nested {
+  width: min(270px, 100%);
+  margin-inline: auto;
+}
+
+.nestedLevel {
+  border-color: var(--mantine-color-default-border);
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+}
+
+.versionRow,
+.twoColumns,
+.threeColumns,
+.severityRow,
+.captionRow {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+}
+
+.versionRow,
+.twoColumns,
+.captionRow {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.threeColumns,
+.severityRow {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.versionRow span,
+.card,
+.lineCard,
+.optionalCard {
+  min-width: 0;
+  padding: 6px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  text-align: center;
+}
+
+.card,
+.lineCard,
+.optionalCard,
+.accentCard {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+}
+
+.card span,
+.optionalCard span,
+.accentCard span,
+.lineCard small {
+  color: var(--mantine-color-dimmed);
+}
+
+.accentCard {
+  width: min(190px, 82%);
+  padding: 6px 9px;
+  overflow-wrap: anywhere;
+  border: 1px solid light-dark(var(--mantine-color-covenant-6), var(--mantine-color-covenant-5));
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-covenant-light);
+  color: var(--mantine-color-covenant-light-color);
+  font-weight: 700;
+  text-align: center;
+}
+
+.arrow {
+  color: var(--mantine-color-dimmed);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.18em;
+}
+
+.lineCard {
+  gap: 5px;
+}
+
+.version,
+.recommended {
+  padding: 3px 5px;
+  border-radius: 3px;
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.recommended {
+  border: 1px solid light-dark(var(--mantine-color-covenant-6), var(--mantine-color-covenant-5));
+  background: var(--mantine-color-covenant-light);
+  color: var(--mantine-color-covenant-light-color);
+  font-weight: 700;
+}
+
+.optionalCard {
+  width: min(190px, 82%);
+  border-style: dashed;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.checks span,
+.severityRow span,
+.captionRow span {
+  min-width: 0;
+  padding: 4px 6px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  background: var(--mantine-color-body);
+  text-align: center;
+  font-weight: 600;
+}
+
+.severityRow .error {
+  border-color: light-dark(var(--mantine-color-red-6), var(--mantine-color-red-5));
+  color: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-3));
+}
+
+.severityRow .warning {
+  border-color: light-dark(var(--mantine-color-orange-6), var(--mantine-color-orange-5));
+  color: light-dark(var(--mantine-color-orange-9), var(--mantine-color-orange-3));
+}
+
+.severityRow .info {
+  border-color: light-dark(var(--mantine-color-gray-5), var(--mantine-color-dark-3));
+  color: var(--mantine-color-text);
+}
+
+.captionRow {
+  width: min(210px, 100%);
+}
+
+.captionRow span {
+  border-style: dashed;
+}
+
+.note {
+  color: var(--mantine-color-dimmed);
+  font-size: 10px;
+  text-align: center;
+}
+
+@media (max-width: 24em) {
+  .figure {
+    padding: 8px;
+  }
+
+  .card,
+  .lineCard,
+  .optionalCard,
+  .accentCard {
+    padding-inline: 4px;
+  }
+}

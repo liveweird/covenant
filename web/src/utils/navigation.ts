@@ -21,7 +21,7 @@ export type NavSection = {
 };
 
 /**
- * The navigation model, shared by the sidebar and the command palette. Sections are labelled,
+ * The navigation model, shared by the sidebar, the command palette and tutorials. Sections are labelled,
  * always-open blocks (never collapsible groups): every leaf is always in the DOM, so tests and
  * deep links address the links directly, and a static label costs less vertical space than a
  * toggle. Catalog and Registries leaves are visible to everyone (non-admins get read-only

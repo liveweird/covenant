@@ -1,0 +1,148 @@
+{
+  "label": "Samouczki",
+  "quickTour": "Krótka prezentacja aplikacji",
+  "launch": "Jak działa ta strona",
+  "progress": "Krok {{current}} z {{total}}",
+  "close": "Zakończ samouczek",
+  "back": "Wstecz",
+  "next": "Dalej",
+  "done": "Gotowe",
+  "illustrations": {
+    "hierarchy": {
+      "description": "Domena Payments zawiera system Checkout, który udostępnia kontrakt API oraz jego wersje wycofywaną i aktywną.",
+      "domain": "Domena · Payments",
+      "system": "System · Checkout",
+      "contract": "Kontrakt · Checkout API",
+      "versionOne": "1.8.2 · Wycofywana",
+      "versionTwo": "2.4.0 · Aktywna"
+    },
+    "contractFormats": {
+      "description": "Covenant przechowuje API HTTP, strumienie zdarzeń i widoki danych jako standardowe dokumenty OpenAPI, AsyncAPI i ODCS.",
+      "catalog": "Jeden wersjonowany katalog"
+    },
+    "releaseLines": {
+      "description": "Jeden kontrakt ma niezależnie zarządzane linie wydań 1.x i 2.x z osobno pokazanymi cyklami życia, rekomendacjami i zasadami wsparcia.",
+      "lineOne": "1.x",
+      "lineTwo": "2.x",
+      "versionOne": "1.9.4",
+      "versionTwo": "2.3.1",
+      "versionThree": "2.4.0",
+      "recommended": "Rekomendowana",
+      "supported": "Wspierana",
+      "independent": "Niezależna zasada"
+    },
+    "reviewFlow": {
+      "description": "Opcjonalna runda przeglądu proponowanej wersji zapisuje dyskusję, zatwierdzenie lub prośbę o zmiany bez blokowania publikacji.",
+      "proposed": "Proponowana wersja",
+      "optional": "Opcjonalny przegląd",
+      "discussion": "Dyskusja",
+      "approve": "Zatwierdź",
+      "changes": "Poproś o zmiany"
+    },
+    "inference": {
+      "description": "Wymiany HTTP, komunikaty zdarzeń lub opisy baz danych tworzą niezapisany szkic, który otwiera się w zwykłym edytorze.",
+      "http": "HTTP",
+      "messages": "Komunikaty",
+      "database": "Baza danych",
+      "draft": "Wygenerowany szkic",
+      "unsaved": "Niezapisany · najpierw sprawdź"
+    },
+    "findings": {
+      "description": "Raport grupuje według ważności zapisane uwagi dotyczące schematu, semantyki, lintu, zmian łamiących i systemu.",
+      "error": "Błąd",
+      "warning": "Ostrzeżenie",
+      "info": "Informacja"
+    },
+    "environments": {
+      "description": "Środowisko przechowuje cel HTTP, Kafka lub PostgreSQL używany przez funkcje Wypróbuj i Obserwuj do kontroli rzeczywistego zachowania.",
+      "environment": "Środowisko",
+      "tryIt": "Wypróbuj",
+      "observe": "Obserwuj"
+    },
+    "toadieUsage": {
+      "description": "Połączenie Toadie mapuje encje API lub zbiorów danych oraz usługi dostawców i konsumentów na kontrakty Covenant i deklarowane użycie, bez wnioskowania o wersji uruchomieniowej.",
+      "toadie": "Toadie",
+      "declarations": "Deklaracje ontologii",
+      "mapping": "Mapowanie połączenia",
+      "providers": "Dostawcy",
+      "consumers": "Konsumenci",
+      "unknown": "Wersja uruchomieniowa nieznana"
+    }
+  },
+  "app": {
+    "welcome": {
+      "title": "Covenant — witamy",
+      "body": "Covenant to wspólny katalog kontraktów API, zdarzeń i danych. Ta krótka prezentacja pokazuje, jak poruszać się po obszarze roboczym i gdzie znaleźć pomoc."
+    },
+    "navigation": {
+      "title": "Przeglądaj obszar roboczy",
+      "body": "Pasek boczny grupuje katalog, rejestry i administrację. Na telefonie otwórz go przyciskiem nawigacji. Strony administracyjne pojawiają się tylko wtedy, gdy pozwala na to Twoja rola."
+    },
+    "search": {
+      "title": "Znajduj strony i działania",
+      "body": "Otwórz wyszukiwanie poleceń, aby przejść bezpośrednio do strony lub uruchomić dostępne działanie bez przeglądania paska bocznego."
+    },
+    "account": {
+      "title": "Konto i pomoc",
+      "body": "Wybierz znak zapytania po lewej stronie wyszukiwarki, aby uzyskać pomoc dotyczącą bieżącej strony. W menu konta otwórz Samouczki, aby przeglądać wszystkie przewodniki lub ponownie uruchomić tę prezentację. Menu konta zawiera też język, motyw i wylogowanie."
+    }
+  },
+  "features": {
+    "hierarchy": {
+      "overview": { "title": "Hierarchia katalogu", "body": "Przeglądaj katalog od domen przez systemy i kontrakty aż do ich wersji. Drzewo zachowuje kontekst położenia i własności podczas przechodzenia w głąb." },
+      "browse": { "title": "Zawęź widok drzewa", "body": "Wybierz Ukryj puste, aby zobaczyć tylko gałęzie z pasującymi kontraktami. Rozwiń potrzebne gałęzie i otwórz kontrakt lub wersję bezpośrednio z drzewa." }
+    },
+    "contracts": {
+      "overview": { "title": "Kontrakty", "body": "Katalog zawiera API HTTP OpenAPI, strumienie zdarzeń AsyncAPI i widoki danych ODCS. Każdy kontrakt należy do systemu i ma informacje o wersjach, cyklu życia, właścicielu oraz walidacji." },
+      "workflow": { "title": "Twórz, importuj lub wywnioskuj", "body": "Utwórz dokument w edytorze, zaimportuj istniejący standardowy dokument albo wywnioskuj szkic z zaobserwowanych próbek. Filtry pomagają znaleźć kontrakty według położenia, właściciela, typu i problemów." },
+      "ownership": { "title": "Właściciel decyduje o prawie do edycji", "body": "Każda osoba z kontem może przeglądać katalog. Kontrakt mogą edytować jego właściciel/właścicielka, członkowie/członkinie zespołu będącego właścicielem oraz administratorzy/administratorki. Tylko administratorzy/administratorki mogą przenosić własność." }
+    },
+    "lifecycle": {
+      "overview": { "title": "Przegląd cyklu życia", "body": "Porównaj stan wsparcia, terminy, gotowość do migracji i ostatnią znaną liczbę konsumentów dla głównych linii wydań. Otwórz kontrakt, aby zobaczyć zalecane wersje dla poszczególnych linii." },
+      "readiness": { "title": "Zaplanuj zakończenie wsparcia", "body": "Użyj filtra Wymaga uwagi, aby znaleźć zbliżające się terminy, niekompletne plany lub nieaktualne dane o użyciu. Przegląd wpływu pokazuje zapisany plan migracji, znanych konsumentów i skonfigurowane deklaracje adopcji z Toadie. Pusty widok pozostawia rzeczywiste użycie nieznane." }
+    },
+    "reviews": {
+      "overview": { "title": "Skrzynka przeglądów", "body": "Sprawdź najnowszą rundę przeglądu danej proponowanej wersji. Zmień zakres, aby zobaczyć własne lub obserwowane kontrakty albo przeglądy wszystkich kontraktów." },
+      "decisions": { "title": "Otwórz pełną dyskusję", "body": "Użyj liczników uwagi, aby znaleźć decyzje oczekujące na Ciebie, prośby o zmiany lub nieaktualne rundy. Przed zatwierdzeniem, poproszeniem o zmiany lub dodaniem komentarza otwórz wersję i przeczytaj dokument oraz dyskusję." }
+    },
+    "infer": {
+      "overview": { "title": "Wnioskowanie kontraktu", "body": "Zamień reprezentatywne wymiany HTTP, komunikaty zdarzeń lub opisy baz danych w pierwszy szkic OpenAPI, AsyncAPI albo ODCS." },
+      "sources": { "title": "Wklej, prześlij lub obserwuj", "body": "Wklej pojedyncze próbki, wczytaj wymiany HTTP z pliku HAR albo obserwuj skonfigurowane środowisko. Dodaj dość przykładów, aby opisać rzeczywiste kształty i oczekiwane warianty." },
+      "safety": { "title": "Sprawdź przed zapisaniem", "body": "Wnioskowanie tworzy niezapisany podgląd. Otwórz go w zwykłym edytorze, aby przed zapisaniem wersji sprawdzić metadane, problemy walidacji i każde wygenerowane pole." }
+    },
+    "errors": {
+      "overview": { "title": "Raport problemów", "body": "Widok Błędy zbiera uwagi zapisane przy wersjach kontraktów w całym katalogu. Zobaczysz tu między innymi wyniki sprawdzania schematu i lintu, zmiany łamiące oraz informacje o niedostępności modułu walidacji." },
+      "triage": { "title": "Klasyfikuj wersje z problemami", "body": "Filtruj według ważności, źródła, typu kontraktu, cyklu życia, właściciela lub systemu. Otwórz wersję, aby sprawdzić dokument i pełny wynik walidacji." }
+    },
+    "domains": {
+      "overview": { "title": "Domeny", "body": "Domeny to nadrzędne obszary biznesowe lub kompetencyjne katalogu. Grupują systemy i nadają kontraktom stabilny kontekst organizacyjny." },
+      "management": { "title": "Wspólny rejestr", "body": "Każda osoba może przeglądać domeny. Administratorzy/administratorki tworzą je i utrzymują oraz mogą jawnie synchronizować połączone nazwy i opisy z Toadie." }
+    },
+    "systems": {
+      "overview": { "title": "Systemy", "body": "System należy do jednej domeny i zawiera udostępniane przez siebie kontrakty. Filtruj według domeny, aby zawęzić rejestr." },
+      "management": { "title": "Położenie ma znaczenie", "body": "Administratorzy/administratorki utrzymują systemy i ich przypisanie do domen. System może być też połączony z metadanymi Toadie, a istniejące kontrakty pozostają lokalnymi rekordami Covenant." }
+    },
+    "environments": {
+      "overview": { "title": "Środowiska", "body": "Środowiska to zarządzane przez administratorów/administratorki cele połączeń do rzeczywistych kontroli kontraktów HTTP, Kafka i PostgreSQL." },
+      "targets": { "title": "Wybierz cel dla protokołu", "body": "Powiąż środowisko z systemem i skonfiguruj potrzebne cele połączeń. Użyj funkcji Wypróbuj na stronie wersji, aby sprawdzić rzeczywiste zachowanie, albo wybierz Obserwuj w widoku wnioskowania, aby zebrać próbki do szkicu." },
+      "security": { "title": "Dane dostępowe pozostają chronione", "body": "Tylko administratorzy/administratorki zarządzają środowiskami. Hasła są szyfrowane w spoczynku i pozostają tylko do zapisu; interfejs informuje o ich zapisaniu bez ujawniania wartości." }
+    },
+    "teams": {
+      "overview": { "title": "Zespoły", "body": "Otwórz zespół, aby zobaczyć jego członków/członkinie. Aby znaleźć kontrakty zespołu, otwórz Kontrakty i wybierz ten zespół w filtrze Właściciel." },
+      "ownership": { "title": "Członkostwo daje dostęp do kontraktu", "body": "Członek/członkini zespołu może zmieniać kontrakty należące do tego zespołu. Administratorzy/administratorki utrzymują zespoły i listy członków/członkiń; metadane zespołu zaimportowane z Toadie nigdy nie przyznają członkostwa ani uprawnień." }
+    },
+    "users": {
+      "overview": { "title": "Użytkownicy i użytkowniczki", "body": "Administratorzy/administratorki tworzą konta, edytują tożsamość i role, resetują hasła, zarządzają MFA przez e-mail, odłączają tożsamości SSO oraz otwierają ustawienia funkcji poszczególnych osób." },
+      "credentials": { "title": "Dane dostępowe są pokazywane raz", "body": "Wygenerowane i zresetowane hasła pojawiają się tylko w oknie potwierdzenia. Skopiuj je przed zamknięciem; reset hasła unieważnia aktywne sesje tej osoby." }
+    },
+    "featureFlags": {
+      "overview": { "title": "Flagi funkcji", "body": "Administratorzy/administratorki wybierają funkcję i widzą, czy jest włączona dla każdej osoby. Wyszukiwanie i filtr stanu zawężają listę." },
+      "actions": { "title": "Zmień ustawienie pojedynczo lub zbiorczo", "body": "Przełącz ustawienie jednej osoby albo zastosuj zmianę zbiorczą na wszystkich pasujących stronach. Przed potwierdzeniem sprawdź liczbę osób objętych zmianą. Nieudane aktualizacje możesz ponowić." }
+    },
+    "toadie": {
+      "overview": { "title": "Połączenia Toadie", "body": "Połączenia odczytują z Toadie encje API lub zbiorów danych oraz relacje z ich dostawcami i konsumentami. Powiązane kontrakty pokazują ostatnie zapisane informacje o użyciu oraz czas odświeżenia." },
+      "mapping": { "title": "Jawnie mapuj każdą ontologię", "body": "Administratorzy/administratorki konfigurują dane dostępowe oraz mapowania blueprintów, relacji, synchronizacji rejestru i opcjonalnych deklaracji adopcji. Użyj osobnych połączeń, gdy ontologie API i zbiorów danych wymagają różnych mapowań." },
+      "freshness": { "title": "Świeżość jest częścią wyniku", "body": "Odświeżanie działa asynchronicznie. Stany aktualny, nieaktualny, rozłączony, odświeżany i nieudany pozostają widoczne, a ostatnie udane dane użycia są dostępne, gdy późniejsze odświeżenie się nie powiedzie." }
+    }
+  }
+}

@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
  * the root in main.tsx as the last resort (no router hooks there). It also backstops a
  * lazy-chunk load failure when the one-shot reload in main.tsx wasn't enough.
  */
-export default class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+export default class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError(): { failed: boolean } {
@@ -21,7 +21,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
 
   render() {
     // React already logs the caught error itself — the boundary only swaps the UI.
-    return this.state.failed ? <CrashFallback /> : this.props.children;
+    return this.state.failed ? (this.props.fallback ?? <CrashFallback />) : this.props.children;
   }
 }
 

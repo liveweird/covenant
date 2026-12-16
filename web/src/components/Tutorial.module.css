@@ -1,0 +1,19 @@
+.quickTour {
+  align-self: flex-start;
+}
+
+.guide {
+  block-size: auto;
+  min-block-size: 2rem;
+}
+
+.guideLabel {
+  white-space: normal;
+  text-align: start;
+}
+
+.tooltip {
+  inline-size: min(390px, calc(100vw - 24px));
+  max-block-size: calc(100dvh - 24px);
+  overflow: auto;
+}
