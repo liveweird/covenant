@@ -51,6 +51,9 @@ export for the commit back.
   flags,
 - a bilingual (English/Polish) UI with light/dark themes and a ⌘K / Ctrl K command palette (pages,
   actions, and a server-side contract search),
+- **Guided tutorials** for every sidebar page. Use the question mark to the left of Search,
+  or open **Account menu → Tutorials** for the guide library and quick app tour.
+  The guides include illustrated examples and leave workspace data untouched.
 - breaking-change detection against the relevant published predecessor (openapi-diff, `@asyncapi/diff`,
   Apache Avro reader/writer compatibility for AsyncAPI payloads, and a hand-written ODCS comparer) —
   a non-major bump that breaks clients is a waivable blocking finding,

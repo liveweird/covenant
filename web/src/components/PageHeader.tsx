@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Anchor, Group, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import classes from "../theme.module.css";
 
 /**
@@ -24,6 +24,7 @@ export default function PageHeader({
   actions?: ReactNode;
   toolbar?: ReactNode;
 }) {
+  const { pathname } = useLocation();
   return (
     <Stack component="header" gap="xs">
       <Group className={classes.pageHeader} gap="xs">
@@ -36,7 +37,9 @@ export default function PageHeader({
               </Group>
             </Anchor>
           )}
-          <Title order={2} className={classes.pageTitle}>{title}</Title>
+          <Title order={2} className={classes.pageTitle} data-tour="page-heading" data-tour-path={pathname}>
+            {title}
+          </Title>
           {description && (
             <Text component="div" c="dimmed" size="sm" maw="88ch">
               {description}

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { ActionIcon, AppShell, Box, Burger, Divider, Group, NavLink, ScrollArea, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, AppShell, Box, Burger, Divider, Flex, Group, NavLink, ScrollArea, Text, Tooltip } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react";
 import { Link as RouterLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
@@ -9,10 +9,12 @@ import BrandLogo from "./components/BrandLogo";
 import CommandPalette from "./components/CommandPalette";
 import NotificationsButton from "./components/NotificationsButton";
 import LoadingBlock from "./components/LoadingBlock";
+import TutorialButton from "./components/TutorialButton";
+import TutorialProvider from "./components/TutorialProvider";
 import UserMenu from "./components/UserMenu";
 import VersionStamp from "./components/VersionStamp";
 import { RouteErrorBoundary } from "./components/ErrorBoundary";
-import { activeNavPath, visibleSections, type NavLeaf } from "./utils/navigation";
+import { activeNavPath, visibleSections, type NavLeaf, type NavSection } from "./utils/navigation";
 import { isBoolean, useStoredState } from "./hooks/useStoredState";
 import classes from "./theme.module.css";
 
@@ -55,8 +57,17 @@ function RouteFallback() {
 }
 
 function Shell() {
-  const { t } = useTranslation();
   const admin = useAdmin();
+  const sections = visibleSections(admin);
+  return (
+    <TutorialProvider sections={sections}>
+      <ShellLayout sections={sections} />
+    </TutorialProvider>
+  );
+}
+
+function ShellLayout({ sections }: { sections: readonly NavSection[] }) {
+  const { t } = useTranslation();
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
   // Desktop navbar collapse — device-level, persisted like the other view settings; the
@@ -64,10 +75,6 @@ function Shell() {
   const [navCollapsed, setNavCollapsed] = useStoredState("appShell.navCollapsed", false, isBoolean);
   const rail = navCollapsed && !opened;
 
-  // The nav model lives in utils/navigation.ts (shared with the command palette): sections
-  // of always-present leaves, admin-only ones filtered per session (the routes are guarded
-  // too), an empty section disappearing with them.
-  const sections = visibleSections(admin);
   const activeTo = activeNavPath(
     pathname,
     sections.flatMap((section) => section.items),
@@ -122,6 +129,7 @@ function Shell() {
         <Box className={classes.appHeaderLayout}>
           <Group gap={8} wrap="nowrap" className={classes.appBrand}>
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm"
+              data-tour="navigation"
               aria-label={t("appShell.mobileNav")} aria-expanded={opened} aria-controls="app-navigation" />
             {/* Sits beside the Burger, where the nav it toggles lives. */}
             <Tooltip label={t("appShell.toggleNav")} position="right" withinPortal>
@@ -133,6 +141,7 @@ function Shell() {
                 aria-expanded={!navCollapsed}
                 aria-controls="app-navigation"
                 data-expanded={!navCollapsed || undefined}
+                data-tour={rail ? "navigation" : undefined}
               >
                 {navCollapsed ? (
                   <IconLayoutSidebarLeftExpand size={18} />
@@ -146,11 +155,12 @@ function Shell() {
               {t("appShell.brand")}
             </Text>
           </Group>
-          <CommandPalette />
-          <Group gap="xs" wrap="nowrap" justify="flex-end">
+          <Flex gap={{ base: "xs", sm: "sm" }} align="center" wrap="nowrap">
+            <TutorialButton />
+            <CommandPalette />
             <NotificationsButton />
             <UserMenu />
-          </Group>
+          </Flex>
         </Box>
       </AppShell.Header>
 
@@ -164,7 +174,7 @@ function Shell() {
               {rail ? (
                 index > 0 && <Divider my={4} mx={8} />
               ) : (
-                <Text component="div" className={classes.navSectionLabel}>
+                <Text component="div" className={classes.navSectionLabel} data-tour={index === 0 ? "navigation" : undefined}>
                   {t(section.label)}
                 </Text>
               )}

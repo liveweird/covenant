@@ -21,7 +21,7 @@ authentication/session handling (JWT pair, revocation blocklist, optional Okta/O
 with administrator-approved account linking and persisted SSO sessions, capacity-bounded lockout,
 rate limits), capacity-bounded email MFA and password reset, admin-managed users and per-user
 feature flags, the synced user language,
-shared paging, and the React shell (nav model, command palette, theme, changelog). The catalog
+shared paging, and the React shell (nav model, command palette, guided tutorials, theme, changelog). The catalog
 and its SPA are implemented: flat teams with rosters; the Domain → System → Contract → Version
 hierarchy; team/user ownership; SemVer and lifecycle rules; parallel major release lines with
 independent support policies, deprecation/migration plans, deadline reminders and stable recommendations; read-only provider/consumer usage and optional declared adoption from

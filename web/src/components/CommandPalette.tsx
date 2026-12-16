@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ActionIcon, Kbd, Text, UnstyledButton } from "@mantine/core";
@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { IconFileImport, IconFileText, IconPlus, IconSearch, IconWand } from "@tabler/icons-react";
 import { listContracts } from "../api/contracts";
 import { useAdmin } from "../auth";
+import { TutorialContext } from "../tutorials/context";
 import { contractPath, importContractPath, inferContractPath, newContractPath } from "../utils/contractLinks";
 import { ACCOUNT_NAV, visibleSections } from "../utils/navigation";
 import { palette, paletteStore } from "../utils/commandPalette";
@@ -30,6 +31,7 @@ import classes from "../theme.module.css";
 export default function CommandPalette() {
   const { t } = useTranslation();
   const admin = useAdmin();
+  const tutorialActive = useContext(TutorialContext)?.active ?? false;
   const navigate = useNavigate();
   const os = useOs();
   const [query, setQuery] = useState("");
@@ -100,6 +102,7 @@ export default function CommandPalette() {
         className={classes.paletteTrigger}
         visibleFrom="sm"
         onClick={palette.open}
+        data-tour="search"
       >
         <IconSearch size={16} />
         <Text component="span" size="sm" inherit>
@@ -107,12 +110,12 @@ export default function CommandPalette() {
         </Text>
         <Kbd size="xs">{shortcut}</Kbd>
       </UnstyledButton>
-      <ActionIcon hiddenFrom="sm" size="lg" aria-label={t("appShell.palette.open")} onClick={palette.open}>
+      <ActionIcon hiddenFrom="sm" size="lg" aria-label={t("appShell.palette.open")} onClick={palette.open} data-tour="search">
         <IconSearch size={18} />
       </ActionIcon>
       <Spotlight
         store={paletteStore}
-        shortcut="mod + K"
+        shortcut={tutorialActive ? null : "mod + K"}
         query={query}
         onQueryChange={setQuery}
         actions={[pages, actionsGroup, contractsGroup]}

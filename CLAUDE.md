@@ -42,6 +42,8 @@ Multi-module Gradle build (Kotlin DSL) defined in `settings.gradle.kts` with two
 - **`core`** — Kotlin Multiplatform (JVM target only currently). Shared code consumed by `server`. Holds the OpenTelemetry SDK bootstrap (`getOpenTelemetry(serviceName)`).
 - **`server`** — Kotlin/JVM. The Ktor application. Depends on `core`.
 - **`web/`** — Vite + React + TypeScript SPA that consumes the server's HTTP API.
+  Guided tutorials cover every sidebar destination and share its role checks. See
+  [Guided tutorials](web/CLAUDE.md#guided-tutorials) for the Toadie port and its verification.
 - **`checker/`** — Node 26 + TypeScript sidecar wrapping the JavaScript contract tooling (Spectral, `@asyncapi/parser`) behind `POST /check`; the server is its only client.
 - **`e2e/`** — Playwright blackbox suite against the compose stack.
 

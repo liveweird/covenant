@@ -83,11 +83,11 @@ export default defineConfig({
       ],
       // Floors set just below current measured coverage so they gate regressions without
       // blocking unrelated work. Raise as coverage improves, never lower.
-      // (2026-09-21: actuals lines 95.67 / statements 93.05 / functions 89.95 / branches 86.74)
+      // (2026-12-16: actuals lines 95.90 / statements 93.11 / functions 90.63 / branches 86.85)
       thresholds: {
         lines: 95,
         statements: 93,
-        functions: 89,
+        functions: 90,
         branches: 86,
       },
     },
