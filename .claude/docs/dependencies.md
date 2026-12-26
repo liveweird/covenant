@@ -34,8 +34,8 @@ used by cached images and local tools. Compare official release metadata, not ju
   `--legacy-peer-deps` exception permits TypeScript 6; it is not permission to bypass arbitrary
   peer conflicts. In particular, all Mantine packages must use the same release.
 - Match `@types/node` to the Node runtime major. Keep production on an LTS line. Pin CI to the
-  same security patch as mise and the Docker images so the runner cannot reuse an older cached
-  patch. [Node 26.15.0 release notes](https://nodejs.org/en/blog/release/v26.15.0/).
+  same patch as mise and the Docker images so the runner cannot reuse an older cached
+  patch. [Node 26.15.1 release notes](https://nodejs.org/en/blog/release/v26.15.1/).
 - Upgrade React/React DOM and their type packages together. Upgrade Vitest and
   `@vitest/coverage-v8` together and validate coverage without lowering floors.
 - Preserve the Jackson 2/networknt 2 boundary until the full validator stack can migrate:
@@ -90,14 +90,15 @@ or npm audit is not a comprehensive JVM/container vulnerability scan.
 ## Node 26 LTS migration (2026-12-11)
 
 The three npm workspaces, CI jobs, local mise toolchain, SPA/checker build images and the E2E SSO
-stub use Node 26.15.0. Node 26 (Lithium) is an Active LTS line. The 26.15.0 security release
-supersedes the earlier 26.14.0 Dependabot proposals. The Alpine image is pinned to the reviewed
+stub use Node 26.15.1 (updated 2026-12-26). Node 26 (Lithium) is an Active LTS line. 26.15.1 is a
+maintenance patch on top of the 26.15.0 security release. The Alpine image is pinned to the reviewed
 multi-platform manifest digest
-`sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e`.
+`sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33`.
 All three workspaces use `@types/node` 26.6.12, matching the runtime major.
 [Node release status](https://nodejs.org/en/about/previous-releases),
-[Node 26.15.0 security release](https://nodejs.org/en/blog/release/v26.15.0), and
-[official Node image tags](https://hub.docker.com/_/node/tags?name=26.15.0-alpine).
+[Node 26.15.0 security release](https://nodejs.org/en/blog/release/v26.15.0),
+[Node 26.15.1 release](https://nodejs.org/en/blog/release/v26.15.1), and
+[official Node image tags](https://hub.docker.com/_/node/tags?name=26.15.1-alpine).
 
 ## PostgreSQL 18.7 maintenance (2026-12-11)
 
