@@ -125,6 +125,11 @@ further `decodeURIComponent` would be a double decode. `buildQuery` carries it t
 `URLSearchParams`, which encodes `+` as `%2B`; splicing it into a URL string would arrive as a
 space and resolve the wrong entity. An anonymous visit keeps the full encoded path across sign-in.
 
+In production the server answers everything under `/toadie/` with the SPA shell through its own
+route in `plugins/Routing.kt`. The general static fallback cannot: since Ktor 3.6.3 it rejects a
+path segment holding an encoded `/` or `\`, or decoding to `.` or `..`, with a 400.
+`SpaFallbackTest` pins this on the server.
+
 **Retargeting a connection clears its links.** A link row records the entity id plus a snapshot of
 the identifier and title taken at link time — never a blueprint of its own. So when an ADMIN edits a
 connection's `apiBlueprint`, `ToadieService.update` deletes that connection's rows in
