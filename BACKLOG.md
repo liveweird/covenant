@@ -66,6 +66,11 @@ is not a current dependency or security assessment.
 - **networknt 3:** [PR #126](https://github.com/liveweird/covenant/pull/126) crosses the
   Jackson 2 validator boundary and needs a coordinated parser/schema migration. Take compatible
   networknt 2.x patches in the meantime.
+- [new] **Ktor 3.6.3:** From this release the static-content route rejects a path segment containing
+  an encoded slash with a 400, which breaks direct loads of the public
+  `/toadie/:blueprint/:identifier` URL for identifiers such as `team/x`. Before lifting the 3.6.2
+  pin in `settings.gradle.kts`, serve the SPA shell for that URL outside the static route and add a
+  server test, since only the E2E suite covers it today.
 - **Netty and Reactor:** Retire the exact Netty 4.2.22 security-pair allowance after a published
   Reactor train declares the same fixed Netty release. See [dependency maintenance](.claude/docs/dependencies.md).
 
