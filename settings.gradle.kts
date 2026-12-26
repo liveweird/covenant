@@ -27,7 +27,7 @@ dependencyResolutionManagement {
         // encoded slash, so the SPA fallback no longer serves the public Toadie entity URLs
         // (`/toadie/api/team%2Fx`). Lift only once that route is served another way; the
         // toadie-resolver E2E spec covers it, PR CI does not.
-        create("ktorLibs").from("io.ktor:ktor-version-catalog:3.6.2")
+        create("ktorLibs").from("io.ktor:ktor-version-catalog:3.6.3")
     }
 }
 
