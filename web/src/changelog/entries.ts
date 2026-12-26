@@ -17,6 +17,18 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.6.1",
+    date: "2026-12-26",
+    en: `**Maintenance updates.**
+
+- Updated the libraries behind the interface, the contract editor, the server, and the database connection, along with the Node.js runtime of the contract checker.
+- Links from Toadie keep opening the right entity when its identifier contains a slash. An automated server test now covers them.`,
+    pl: `**Aktualizacje utrzymaniowe.**
+
+- Zaktualizowano biblioteki interfejsu, edytora kontraktów, serwera i połączenia z bazą danych oraz środowisko Node.js, w którym działa moduł sprawdzania kontraktów.
+- Odnośniki z Toadie nadal otwierają właściwą encję, gdy jej identyfikator zawiera ukośnik. Teraz pilnuje tego automatyczny test serwera.`,
+  },
+  {
     version: "1.6.0",
     date: "2026-12-16",
     en: `**Guided tutorials across Covenant.**
