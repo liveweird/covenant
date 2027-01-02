@@ -55,7 +55,7 @@ kafka-clients = "4.4.0"
 # details of r2dbc-postgresql, Kafka and openapi-diff; server constraints select the first fixed
 # releases without forcing coordinated upgrades of those direct dependencies.
 scram = "3.4"
-lz4-java = "1.16.0"
+lz4-java = "1.17.1"
 commons-configuration = "2.15.1"
 # Added 2026-10-27 after the advisory database picked these up mid-evening (the same PRs passed the
 # scan twenty minutes earlier). Both are transitive and neither is called from server code:
